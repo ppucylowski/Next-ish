@@ -17,23 +17,69 @@
     main { width:100%; max-width:44rem; margin:auto; padding:calc(1.5rem + env(safe-area-inset-top)) 1.4rem 2rem; min-height:75vh; }
     h1,h2,h3,p { margin:0; } h1 { font-size:1.85rem; line-height:1.2; letter-spacing:-.04em; margin:.5rem 0; } h2 { font-size:1.2rem; line-height:1.4; } h3 { font-size:1rem; } p { overflow-wrap:anywhere; }
     .header { display:flex; align-items:flex-start; gap:.75rem; } .header-copy { flex:1; min-width:0; }
-    .date,.eyebrow { font-size:.8rem; font-weight:700; letter-spacing:.08em; } .date { color:var(--green); text-transform:uppercase; }
+    .date { font-size:.8rem; font-weight:700; letter-spacing:.08em; color:var(--green); text-transform:uppercase; }
     .subtitle,.detail { color:var(--muted); } .subtitle { margin-top:.35rem; } .detail { font-size:.9rem; margin-top:.2rem; }
     .settings { display:grid; place-items:center; min-width:2.75rem; min-height:2.75rem; text-decoration:none; border-radius:50%; background:var(--pale); font-size:1.5rem; }
     section { margin-top:1.8rem; } .section-heading { display:flex; flex-wrap:wrap; align-items:baseline; justify-content:space-between; gap:.5rem 1rem; margin-bottom:.8rem; }
     .section-heading a { font-size:.9rem; font-weight:600; padding:.3rem 0; } .count { color:var(--muted); font-size:.9rem; }
-    .next { background:var(--green); color:white; border-radius:1.4rem; padding:1.4rem; } .eyebrow { color:#cee1d4; } .next h3 { font-size:1.45rem; line-height:1.3; margin:.5rem 0; } .next p { color:#e1ede5; }
+    .next { background:var(--green); color:white; border-radius:1.4rem; padding:1.4rem; } .next h3 { font-size:1.45rem; line-height:1.3; margin:.5rem 0; overflow-wrap:anywhere; } .next p { color:#e1ede5; }
     .pill { display:inline-block; padding:.5rem .7rem; background:#477563; border-radius:.75rem; font-size:.85rem; margin-top:1rem; }
-    ul { list-style:none; margin:0; padding:0; } .row { display:flex; align-items:center; gap:.75rem; padding:1rem 0; border-bottom:1px solid var(--line); } .row-copy { flex:1; min-width:0; } .duration,.tag { font-size:.85rem; color:var(--muted); } .tag { font-weight:700; }
+    ul { list-style:none; margin:0; padding:0; } .row { display:flex; align-items:center; gap:.75rem; padding:1rem 0; border-bottom:1px solid var(--line); } .row-copy { flex:1; min-width:0; } .tag { font-size:.85rem; color:var(--muted); font-weight:700; }
     .event-mark { width:.25rem; border-radius:.25rem; background:#8caa97; align-self:stretch; flex-shrink:0; } .work { background:#d5a46c; } .time { color:var(--green); font-size:.85rem; font-weight:700; margin-bottom:.2rem; }
-    .task-label { display:flex; align-items:center; gap:.75rem; flex:1; min-width:0; cursor:pointer; min-height:2.75rem; } input[type=checkbox] { flex-shrink:0; width:1.4rem; height:1.4rem; accent-color:var(--green); margin:0; } .task-title { display:block; font-weight:600; } .task-label input:checked + span .task-title { text-decoration:line-through; color:var(--muted); }
+    .task-label { display:flex; align-items:center; gap:.75rem; flex:1; min-width:0; cursor:pointer; min-height:2.75rem; } input[type=checkbox] { flex-shrink:0; width:1.4rem; height:1.4rem; accent-color:var(--green); margin:0; } .task-title { display:block; font-weight:600; overflow-wrap:anywhere; } .task-label input:checked + span .task-title { text-decoration:line-through; color:var(--muted); }
     progress { display:block; appearance:none; border:0; border-radius:1rem; overflow:hidden; background:#e3ece5; width:100%; height:.6rem; } progress::-webkit-progress-bar { background:#e3ece5; } progress::-webkit-progress-value { background:#6f9d7d; border-radius:1rem; } progress::-moz-progress-bar { background:#6f9d7d; border-radius:1rem; }
-    .encouragement { color:var(--muted); font-size:.9rem; margin-top:.7rem; } .demo { text-align:center; font-size:.8rem; color:var(--muted); margin-top:1.5rem; }
+    .encouragement { color:var(--muted); font-size:.9rem; margin-top:.7rem; }
     nav { position:sticky; bottom:0; background:#fff; border-top:1px solid var(--line); padding:.4rem .5rem calc(.4rem + env(safe-area-inset-bottom)); z-index:2; } .nav-inner { max-width:44rem; margin:auto; display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:.25rem; } nav a { display:flex; flex-direction:column; align-items:center; justify-content:center; text-decoration:none; padding:.45rem .15rem; min-height:3.4rem; color:var(--muted); border-radius:.7rem; font-size:.85rem; overflow-wrap:anywhere; text-align:center; } nav a[aria-current=page] { color:var(--green); background:var(--pale); font-weight:700; } .nav-icon { font-size:1.3rem; line-height:1.3; }
-    .button { display:inline-block; padding:.7rem 1rem; border:1px solid var(--green); border-radius:.7rem; background:var(--green); color:white; text-decoration:none; margin-top:1rem; }
-    .setting-row { margin-top:1.5rem; } .status { min-height:1.5em; color:var(--muted); margin-top:1rem; font-size:.9rem; } .sr-only { position:absolute; width:1px; height:1px; padding:0; margin:-1px; overflow:hidden; clip:rect(0,0,0,0); white-space:nowrap; border:0; }
+    .task-form {
+      display:grid;
+      gap:1rem;
+      padding:1rem;
+      border:1px solid var(--line);
+      border-radius:1rem;
+      background:#fff;
+    }
+    .task-fields { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,13rem),1fr)); gap:.8rem; }
+    .task-form label { display:grid; gap:.3rem; min-width:0; font-weight:600; }
+    .task-form .optional { color:var(--muted); font-size:.85rem; font-weight:400; }
+    .task-form input:not([type=checkbox]) {
+      display:block;
+      width:100%;
+      min-width:0;
+      min-height:2.75rem;
+      padding:.55rem .7rem;
+      border:1px solid #84958b;
+      border-radius:.6rem;
+      background:#fff;
+      color:var(--ink);
+    }
+    .task-actions { display:flex; flex-wrap:wrap; gap:.5rem; }
+    .button { min-height:2.75rem; padding:.55rem .85rem; border:1px solid var(--green); border-radius:.7rem; background:var(--green); color:white; }
+    .button-secondary { background:transparent; color:var(--green); }
+    .button-remove { border-color:transparent; background:transparent; color:#8b3028; }
+    .task-edit { flex-shrink:0; }
+    .storage-warning { color:#8b3028; margin-top:1rem; }
+    .next .button { margin-top:1rem; display:block; background:#fff; color:var(--green); }
+    .daily-count { color:var(--green); font-weight:600; margin-top:.8rem; }
+    .task-form .important-field { display:flex; align-items:center; gap:.65rem; min-height:2.75rem; width:fit-content; cursor:pointer; }
+    .completion-message {
+      position:fixed;
+      inset-inline:1rem;
+      bottom:calc(5.35rem + env(safe-area-inset-bottom));
+      z-index:3;
+      width:fit-content;
+      max-width:min(30rem,calc(100% - 2rem));
+      margin-inline:auto;
+      padding:.7rem 1rem;
+      border-radius:.8rem;
+      background:var(--green);
+      color:#fff;
+      box-shadow:0 .2rem .8rem #202d2930;
+      overflow-wrap:anywhere;
+      pointer-events:none;
+    }
+    .sr-only { position:absolute; width:1px; height:1px; padding:0; margin:-1px; overflow:hidden; clip:rect(0,0,0,0); white-space:nowrap; border:0; }
     @media(min-width:48rem) { main { padding-top:3rem; } h1 { font-size:2.1rem; } .next { padding:1.7rem; } }
-    @media(max-width:23rem) { main { padding-inline:1rem; } .row { flex-wrap:wrap; } .duration { margin-left:2.15rem; } }
+    @media(max-width:23rem) { main { padding-inline:1rem; } }
   </style>
 </head>
 <body>
@@ -49,83 +95,359 @@
   <noscript><p style="padding:1rem">Please enable JavaScript to use the planner.</p></noscript>
   <script>
     'use strict';
-    // Rendering is separate from plain data and storage, so persistence can be replaced later.
-    const taskSeed = [
-      { id:'1', title:'Outline psychology paper', detail:'Research methods · Due tomorrow', duration:'20 min', completed:false },
-      { id:'2', title:'Submit reading response', detail:'English literature · Due today', duration:'15 min', completed:true },
-      { id:'3', title:'Review biology notes', detail:'Biology · Due Friday', duration:'25 min', completed:false }
+    const legacyTasks = [
+      { id:'1', title:'Outline psychology paper', minutes:20, completed:false },
+      { id:'2', title:'Submit reading response', minutes:15, completed:true },
+      { id:'3', title:'Review biology notes', minutes:25, completed:false }
     ];
     const events = [
       { title:'Reading response due', time:'11:59 AM', detail:'English literature', kind:'assignment' },
       { title:'Work shift', time:'2:00 PM – 6:00 PM', detail:'Campus café', kind:'work' }
     ];
-    const storageKey = 'adhd-planner-completed-v1';
-    let storageAvailable = true;
-    const tasks = taskSeed.map(task => ({ ...task }));
-    try {
-      const saved = JSON.parse(localStorage.getItem(storageKey) || 'null');
-      if (saved && typeof saved === 'object' && !Array.isArray(saved)) {
-        tasks.forEach(task => { if (typeof saved[task.id] === 'boolean') task.completed = saved[task.id]; });
-      }
-    } catch { storageAvailable = false; }
-    const escapeHTML = value => String(value).replace(/[&<>"']/g, char => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
+    const storageKey = 'adhd-planner-tasks-v2';
+    const legacyStorageKey = 'adhd-planner-completed-v1';
     const main = document.getElementById('main');
+    const status = document.getElementById('announcement');
     const titles = { today:'One thing at a time.', calendar:'Calendar', tasks:'Tasks', progress:'Your progress', settings:'Settings' };
-    function currentRoute() { const route = location.hash.slice(1); return Object.hasOwn(titles, route) ? route : 'today'; }
-    function taskCard(task) {
-      return `<li class="row"><label class="task-label"><input type="checkbox" data-task="${task.id}" ${task.completed ? 'checked' : ''}><span class="row-copy"><span class="task-title">${escapeHTML(task.title)}</span><span class="detail">${escapeHTML(task.detail)}</span></span></label><span class="duration">${task.duration}</span></li>`;
+    const escapeHTML = value => String(value).replace(/[&<>"']/g, char => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
+    let storageAvailable = true;
+    let tasks = loadTasks();
+    let messageTimer;
+    let dayTimer;
+
+    function localDay(date = new Date()) {
+      const year = String(date.getFullYear()).padStart(4, '0');
+      const month = String(date.getMonth() + 1).padStart(2, '0');
+      const day = String(date.getDate()).padStart(2, '0');
+      return `${year}-${month}-${day}`;
     }
+
+    function isDay(value) {
+      return typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value)
+        && localDay(new Date(`${value}T00:00:00`)) === value;
+    }
+
+    function isTask(task) {
+      return task && typeof task.id === 'string' && task.id.length > 0
+        && typeof task.title === 'string' && task.title.trim().length > 0
+        && typeof task.completed === 'boolean'
+        && (task.important === undefined || typeof task.important === 'boolean')
+        && (task.completedOn == null || (task.completed && isDay(task.completedOn)))
+        && (task.minutes === null || (Number.isSafeInteger(task.minutes) && task.minutes > 0))
+        && (task.dueDate === '' || isDay(task.dueDate));
+    }
+
+    function loadTasks() {
+      try {
+        const saved = localStorage.getItem(storageKey);
+        if (saved !== null) {
+          const records = JSON.parse(saved);
+          if (Array.isArray(records)) return records.filter(isTask);
+          storageAvailable = false;
+          return [];
+        }
+        const legacy = JSON.parse(localStorage.getItem(legacyStorageKey) || 'null');
+        if (legacy && legacyTasks.some(task => typeof legacy[task.id] === 'boolean')) {
+          return legacyTasks.map(task => ({
+            ...task,
+            dueDate:'',
+            completed:typeof legacy[task.id] === 'boolean' ? legacy[task.id] : task.completed
+          }));
+        }
+      } catch {
+        storageAvailable = false;
+      }
+      return [];
+    }
+
+    function saveTasks() {
+      try {
+        localStorage.setItem(storageKey, JSON.stringify(tasks));
+        storageAvailable = true;
+      } catch {
+        storageAvailable = false;
+      }
+      document.getElementById('storage-warning').hidden = storageAvailable;
+    }
+
+    function currentRoute() {
+      const route = location.hash.slice(1);
+      return Object.hasOwn(titles, route) ? route : 'today';
+    }
+
+    function announce(message, showOnScreen = false) {
+      clearTimeout(messageTimer);
+      status.className = showOnScreen ? 'completion-message' : 'sr-only';
+      status.textContent = message;
+      if (showOnScreen) messageTimer = setTimeout(() => announce(''), 5000);
+    }
+
+    function taskDetails(task, today, showDueDate = true) {
+      const details = [];
+      if (task.important) details.push('Important');
+      if (showDueDate && task.dueDate === today) {
+        details.push('Due today');
+      } else if (showDueDate && task.dueDate) {
+        const date = new Date(`${task.dueDate}T00:00:00`);
+        const dateLabel = new Intl.DateTimeFormat(undefined, { dateStyle:'medium' }).format(date);
+        details.push(`${task.dueDate < today && !task.completed ? 'Overdue' : 'Due'} ${dateLabel}`);
+      }
+      if (task.minutes !== null) details.push(`${task.minutes} min`);
+      return details.join(' · ');
+    }
+
+    function taskCard(task, today, editable) {
+      const id = escapeHTML(task.id);
+      const title = escapeHTML(task.title);
+      const details = taskDetails(task, today, editable);
+      return `
+        <li class="row">
+          <label class="task-label">
+            <input type="checkbox" data-task="${id}" ${task.completed ? 'checked' : ''}>
+            <span class="row-copy">
+              <span class="task-title">${title}</span>
+              ${details ? `<span class="detail">${escapeHTML(details)}</span>` : ''}
+            </span>
+          </label>
+          ${editable ? `<button type="button" class="button button-secondary task-edit" data-edit="${id}" aria-label="Edit ${title}">Edit</button>` : ''}
+        </li>`;
+    }
+
+    function taskList(items, today, editable = false) {
+      if (items.length) return `<ul>${items.map(task => taskCard(task, today, editable)).join('')}</ul>`;
+      const message = editable ? 'Your tasks will appear here.' : 'Nothing due today.';
+      return `<p class="encouragement">${message}</p>`;
+    }
+
+    function taskForm(task) {
+      return `
+        <form class="task-form" ${task ? `data-editing="${escapeHTML(task.id)}"` : ''} aria-label="${task ? 'Edit task' : 'Add a task'}">
+          <label>Task name
+            <input name="title" type="text" required maxlength="200" value="${escapeHTML(task?.title ?? '')}">
+          </label>
+          <div class="task-fields">
+            <label><span>Due date <span class="optional">(optional)</span></span>
+              <input name="dueDate" type="date" min="0001-01-01" max="9999-12-31" value="${escapeHTML(task?.dueDate ?? '')}">
+            </label>
+            <label><span>Estimate in minutes <span class="optional">(optional)</span></span>
+              <input name="minutes" type="number" min="1" step="1" inputmode="numeric" value="${task?.minutes ?? ''}">
+            </label>
+          </div>
+          <label class="important-field">
+            <input name="important" type="checkbox" ${task?.important ? 'checked' : ''}>
+            Important
+          </label>
+          <div class="task-actions">
+            <button class="button" type="submit">${task ? 'Save changes' : 'Add task'}</button>
+            ${task ? `
+              <button class="button button-secondary" type="button" data-cancel-edit>Cancel</button>
+              <button class="button button-remove" type="button" data-remove-task>Delete task</button>` : ''}
+          </div>
+        </form>`;
+    }
+
     function eventCard(event) {
       return `<li class="row"><span class="event-mark ${event.kind === 'work' ? 'work' : ''}" aria-hidden="true"></span><div class="row-copy"><p class="time">${event.time}</p><h3>${event.title}</h3><p class="detail">${event.detail}</p></div><span class="tag">${event.kind === 'work' ? 'WORK' : 'DUE'}</span></li>`;
     }
     function progressSummary() {
+      if (!tasks.length) {
+        return '<h2>Your progress</h2><p class="encouragement">Complete a task to start seeing your progress.</p>';
+      }
       const completed = tasks.filter(task => task.completed).length;
       return `<div class="section-heading"><h2>Your progress</h2><span class="count">${completed} of ${tasks.length} tasks</span></div><progress aria-label="Tasks completed" max="${tasks.length}" value="${completed}">${completed} of ${tasks.length}</progress><p class="encouragement">Every little step counts.</p>`;
     }
-    function nextAction() {
-      const task = tasks.find(task => !task.completed);
-      return `<article class="next"><div class="eyebrow">A GOOD PLACE TO START</div><h3>${task ? task.title : 'You’ve done enough for today.'}</h3><p>${task ? 'Just start with a small step. You’ve got this.' : 'All your example tasks are complete. Make a little room for rest.'}</p>${task ? `<div class="pill">${task.duration} · ${task.detail}</div>` : ''}</article>`;
+
+    function nextAction(today) {
+      const pending = tasks.filter(task => !task.completed);
+      const task = pending.sort((a, b) => {
+        const importance = Number(!a.important) - Number(!b.important);
+        const hasDueDate = Number(!a.dueDate) - Number(!b.dueDate);
+        return importance || hasDueDate || a.dueDate.localeCompare(b.dueDate);
+      })[0];
+      if (!task) {
+        const message = tasks.length ? 'You’ve finished everything on your list.' : 'Add a task when you’re ready to get started.';
+        return `<article class="next"><p>${message}</p></article>`;
+      }
+      const details = taskDetails(task, today);
+      return `<article class="next">
+        <h3>${escapeHTML(task.title)}</h3>
+        ${details ? `<div class="pill">${escapeHTML(details)}</div>` : ''}
+        <button class="button" type="button" data-complete-next="${escapeHTML(task.id)}">Mark complete</button>
+      </article>`;
     }
+
+    function todayContent(today) {
+      const finished = tasks.filter(task => task.completedOn === today).length;
+      const due = tasks.filter(task => task.dueDate === today);
+      return `
+        <section aria-labelledby="next-step-heading">
+          <div class="section-heading"><h2 id="next-step-heading" tabindex="-1">Your next step</h2><a href="#tasks">Add a task</a></div>
+          ${nextAction(today)}
+          <p class="daily-count">${finished} ${finished === 1 ? 'task' : 'tasks'} finished today</p>
+        </section>
+        <section aria-labelledby="due-today-heading">
+          <div class="section-heading"><h2 id="due-today-heading">Due Today</h2><a href="#tasks">All tasks</a></div>
+          ${taskList(due, today)}
+        </section>`;
+    }
+
     function render(moveFocus = false) {
       const route = currentRoute();
-      const date = new Intl.DateTimeFormat(undefined, { weekday:'long', month:'long', day:'numeric' }).format(new Date());
+      const now = new Date();
+      const today = localDay(now);
+      clearTimeout(dayTimer);
+      if (route === 'today') {
+        const nextMidnight = new Date(now);
+        nextMidnight.setHours(24, 0, 0, 0);
+        dayTimer = setTimeout(render, nextMidnight - now);
+      }
+      const date = new Intl.DateTimeFormat(undefined, { weekday:'long', month:'long', day:'numeric' }).format(now);
       const header = `<header class="header"><div class="header-copy"><p class="date">${date}</p><h1>${titles[route]}</h1><p class="subtitle">${route === 'today' ? 'Let’s make today feel a little lighter.' : 'A little structure. More room to breathe.'}</p></div>${route !== 'settings' ? '<a class="settings" href="#settings" aria-label="Settings">⚙</a>' : ''}</header>`;
       let content = '';
-      if (route === 'today') content = `<section aria-label="Your next step"><div class="section-heading"><h2>Your next step</h2></div>${nextAction()}</section><section><div class="section-heading"><h2>Today’s schedule</h2><a href="#calendar">View calendar</a></div><ul>${events.map(eventCard).join('')}</ul></section><section aria-label="Progress summary">${progressSummary()}</section><section><div class="section-heading"><h2>On your plate</h2><a href="#tasks">All tasks</a></div><ul>${tasks.map(taskCard).join('')}</ul></section>`;
-      if (route === 'calendar') content = `<section><div class="section-heading"><h2>Today’s schedule</h2></div><ul>${events.map(eventCard).join('')}</ul><p class="encouragement">Month and week views are planned for a future update.</p></section>`;
-      if (route === 'tasks') content = `<section><div class="section-heading"><h2>Assignments</h2></div><ul>${tasks.map(taskCard).join('')}</ul></section>`;
-      if (route === 'progress') content = `<section>${progressSummary()}</section><section><h2>Small steps add up.</h2><p class="encouragement">This summary reflects your example tasks. Historical progress will be available in a future update.</p></section>`;
-      if (route === 'settings') content = `<section><h2>Task storage</h2><p class="encouragement">${storageAvailable ? 'Task completion is saved in this browser on this device.' : 'Browser storage is unavailable. Changes will last for this session only.'}</p><p class="encouragement">Your browser controls text size and zoom.</p><button class="button" id="reset">Reset example tasks</button><p class="status" id="save-status" role="status"></p><a href="#today">Back to Today</a></section>`;
-      main.innerHTML = header + content + '<p class="demo">Example schedule and tasks</p>';
+      if (route === 'today') content = todayContent(today);
+      if (route === 'calendar') content = `<section><div class="section-heading"><h2>Sample schedule</h2></div><ul>${events.map(eventCard).join('')}</ul></section>`;
+      if (route === 'tasks') content = `
+        <section>
+          <div id="task-composer">
+            <div class="section-heading"><h2>Add a task</h2></div>
+            ${taskForm()}
+          </div>
+          <div id="task-editor" hidden></div>
+        </section>
+        <section>
+          <div class="section-heading"><h2>Saved tasks</h2></div>
+          <div id="task-list">${taskList(tasks, today, true)}</div>
+        </section>`;
+      if (route === 'progress') content = `<section aria-label="Progress summary">${progressSummary()}</section>`;
+      if (route === 'settings') content = `<section><h2>Task storage</h2><p class="encouragement">Tasks are saved in this browser on this device when browser storage is available.</p><p class="encouragement"><a href="#today">Back to Today</a></p></section>`;
+      const warning = `<p id="storage-warning" class="storage-warning" role="status" ${storageAvailable ? 'hidden' : ''}>Browser storage is unavailable. Changes may be lost when you reload or close this page.</p>`;
+      main.innerHTML = header + warning + content;
       document.title = `${route.charAt(0).toUpperCase() + route.slice(1)} · ADHD Planner`;
       document.querySelectorAll('[data-route]').forEach(link => {
         if (link.dataset.route === route) link.setAttribute('aria-current','page'); else link.removeAttribute('aria-current');
       });
       if (moveFocus) { main.focus(); window.scrollTo(0,0); }
     }
-    function save() {
-      try { localStorage.setItem(storageKey, JSON.stringify(Object.fromEntries(tasks.map(task => [task.id,task.completed])))); return true; }
-      catch { storageAvailable = false; return false; }
+    function refreshTaskList() {
+      const list = document.getElementById('task-list');
+      if (list) list.innerHTML = taskList(tasks, localDay(), true);
+      else render();
     }
+
+    function findTaskControl(attribute, id) {
+      return main.querySelector(`[${attribute}="${CSS.escape(id)}"]`);
+    }
+
+    function closeEditor(id) {
+      const editor = document.getElementById('task-editor');
+      const composer = document.getElementById('task-composer');
+      editor.hidden = true;
+      editor.replaceChildren();
+      composer.hidden = false;
+      (findTaskControl('data-edit', id) ?? composer.querySelector('[name="title"]')).focus();
+    }
+
+    main.addEventListener('input', event => {
+      if (event.target instanceof HTMLInputElement) event.target.setCustomValidity('');
+    });
+
+    main.addEventListener('submit', event => {
+      const form = event.target;
+      if (!(form instanceof HTMLFormElement) || !form.matches('.task-form')) return;
+      event.preventDefault();
+      const titleField = form.elements.namedItem('title');
+      const minutesField = form.elements.namedItem('minutes');
+      const title = titleField.value.trim();
+      const minutes = minutesField.value === '' ? null : minutesField.valueAsNumber;
+      if (!title) {
+        titleField.setCustomValidity('Enter a task name.');
+        titleField.reportValidity();
+        return;
+      }
+      if (minutes !== null && !Number.isSafeInteger(minutes)) {
+        minutesField.setCustomValidity('Enter a whole number of minutes.');
+        minutesField.reportValidity();
+        return;
+      }
+      const fields = {
+        title,
+        minutes,
+        dueDate:form.elements.namedItem('dueDate').value,
+        important:form.elements.namedItem('important').checked
+      };
+      const id = form.dataset.editing;
+      if (id) {
+        const task = tasks.find(task => task.id === id);
+        if (!task) {
+          closeEditor(id);
+          announce('This task is no longer in your list.');
+          return;
+        }
+        Object.assign(task, fields);
+        saveTasks();
+        refreshTaskList();
+        closeEditor(id);
+        announce(`${title} updated.`);
+      } else {
+        const newId = Array.from(crypto.getRandomValues(new Uint8Array(16)), byte => byte.toString(16).padStart(2, '0')).join('');
+        tasks.unshift({ id:newId, ...fields, completed:false });
+        saveTasks();
+        refreshTaskList();
+        form.reset();
+        titleField.focus();
+        announce(`${title} added.`);
+      }
+    });
+
+    function setTaskCompleted(id, completed) {
+      const task = tasks.find(task => task.id === id);
+      if (!task || task.completed === completed) return;
+      task.completed = completed;
+      task.completedOn = completed ? localDay() : null;
+      saveTasks();
+      refreshTaskList();
+      const focusTarget = findTaskControl('data-task', task.id) ?? document.getElementById('next-step-heading');
+      focusTarget?.focus();
+      announce(completed ? `You finished “${task.title}”!` : `“${task.title}” is back on your list.`, completed);
+    }
+
     main.addEventListener('change', event => {
       const input = event.target;
       if (!(input instanceof HTMLInputElement) || !input.dataset.task) return;
-      const task = tasks.find(task => task.id === input.dataset.task);
-      if (!task) return;
-      task.completed = input.checked;
-      const persisted = save();
-      const id = task.id;
-      render();
-      main.querySelector(`[data-task="${id}"]`).focus();
-      document.getElementById('announcement').textContent = `${task.title} marked ${task.completed ? 'complete' : 'incomplete'}.${persisted ? '' : ' Could not save to browser storage.'}`;
+      setTaskCompleted(input.dataset.task, input.checked);
     });
+
     main.addEventListener('click', event => {
-      if (!(event.target instanceof Element) || !event.target.closest('#reset')) return;
-      tasks.forEach((task,index) => { task.completed = taskSeed[index].completed; });
-      const persisted = save();
-      render();
-      document.getElementById('reset').focus();
-      document.getElementById('save-status').textContent = persisted ? 'Example tasks reset.' : 'Tasks reset for this session. Browser storage is unavailable.';
+      if (!(event.target instanceof Element)) return;
+      const button = event.target.closest('button');
+      if (!button) return;
+      if (button.hasAttribute('data-complete-next')) {
+        setTaskCompleted(button.dataset.completeNext, true);
+      } else if (button.hasAttribute('data-edit')) {
+        const task = tasks.find(task => task.id === button.dataset.edit);
+        if (!task) return;
+        const editor = document.getElementById('task-editor');
+        document.getElementById('task-composer').hidden = true;
+        editor.hidden = false;
+        editor.innerHTML = `<div class="section-heading"><h2>Edit task</h2></div>${taskForm(task)}`;
+        editor.querySelector('[name="title"]').focus();
+      } else if (button.hasAttribute('data-cancel-edit')) {
+        closeEditor(button.form.dataset.editing);
+      } else if (button.hasAttribute('data-remove-task')) {
+        const id = button.form.dataset.editing;
+        const task = tasks.find(task => task.id === id);
+        if (!task || !window.confirm(`Delete “${task.title}”?`)) return;
+        tasks = tasks.filter(task => task.id !== id);
+        saveTasks();
+        refreshTaskList();
+        closeEditor(id);
+        announce(`${task.title} deleted.`);
+      }
+    });
+
+    document.querySelector('.skip').addEventListener('click', event => {
+      event.preventDefault();
+      main.focus();
     });
     window.addEventListener('hashchange', () => render(true));
     render();
