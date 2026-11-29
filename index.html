@@ -4,8 +4,8 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#315f4d">
-  <meta name="description" content="A calm ADHD planner for assignments, work shifts, and taking one small step at a time.">
-  <title>Today · ADHD Planner</title>
+  <meta name="description" content="Next-ish is a calm planner for tasks, schedules, and taking one small step at a time.">
+  <title>Today · Next-ish</title>
   <style>
     :root { color-scheme: light; --ink:#202d29; --muted:#63726b; --green:#315f4d; --pale:#e4eee7; --canvas:#f7f8f3; --line:#e4eae4; }
     * { box-sizing:border-box; }
@@ -17,6 +17,7 @@
     main { width:100%; max-width:44rem; margin:auto; padding:calc(1.5rem + env(safe-area-inset-top)) 1.4rem 2rem; min-height:75vh; }
     h1,h2,h3,p { margin:0; } h1 { font-size:1.85rem; line-height:1.2; letter-spacing:-.04em; margin:.5rem 0; } h2 { font-size:1.2rem; line-height:1.4; } h3 { font-size:1rem; } p { overflow-wrap:anywhere; }
     .header { display:flex; align-items:flex-start; gap:.75rem; } .header-copy { flex:1; min-width:0; }
+    .brand { color:var(--green); font-size:1rem; font-weight:700; margin-bottom:1rem; }
     .date { font-size:.8rem; font-weight:700; letter-spacing:.08em; color:var(--green); text-transform:uppercase; }
     .subtitle,.detail { color:var(--muted); } .subtitle { margin-top:.35rem; } .detail { font-size:.9rem; margin-top:.2rem; }
     .settings { display:grid; place-items:center; min-width:2.75rem; min-height:2.75rem; text-decoration:none; border-radius:50%; background:var(--pale); font-size:1.5rem; }
@@ -536,7 +537,7 @@
         dayTimer = setTimeout(render, nextMidnight - now);
       }
       const date = new Intl.DateTimeFormat(undefined, { weekday:'long', month:'long', day:'numeric' }).format(now);
-      const header = `<header class="header"><div class="header-copy"><p class="date">${date}</p><h1>${titles[route]}</h1><p class="subtitle">${route === 'today' ? 'Let’s make today feel a little lighter.' : 'A little structure. More room to breathe.'}</p></div>${route !== 'settings' ? '<a class="settings" href="#settings" aria-label="Settings">⚙</a>' : ''}</header>`;
+      const header = `<p class="brand">Next-ish</p><header class="header"><div class="header-copy"><p class="date">${date}</p><h1>${titles[route]}</h1><p class="subtitle">${route === 'today' ? 'Let’s make today feel a little lighter.' : 'A little structure. More room to breathe.'}</p></div>${route !== 'settings' ? '<a class="settings" href="#settings" aria-label="Settings">⚙</a>' : ''}</header>`;
       let content = '';
       if (route === 'today') content = todayContent(today);
       if (route === 'calendar') content = calendarContent();
@@ -556,7 +557,7 @@
       if (route === 'settings') content = `<section><h2>Planner data</h2><p class="encouragement">Tasks and events are saved in this browser on this device.</p><div class="task-actions"><button type="button" class="button" data-export>Download backup</button></div><form id="restore-form" class="task-form"><label>Restore backup<input type="file" name="backup" accept=".json,application/json" required></label><button type="submit" class="button button-secondary">Review backup</button><p id="restore-status" role="status"></p></form></section>`;
       const warning = `<p id="storage-warning" class="storage-warning" role="status" ${storageAvailable ? 'hidden' : ''}>Changes could not be saved. Browser storage may be unavailable or changed in another tab. Download a backup before reloading.</p>`;
       main.innerHTML = header + warning + content;
-      document.title = `${route.charAt(0).toUpperCase() + route.slice(1)} · ADHD Planner`;
+      document.title = `${route.charAt(0).toUpperCase() + route.slice(1)} · Next-ish`;
       document.querySelectorAll('[data-route]').forEach(link => {
         if (link.dataset.route === route) link.setAttribute('aria-current','page'); else link.removeAttribute('aria-current');
       });
@@ -751,7 +752,7 @@
         const url = URL.createObjectURL(new Blob([data], { type:'application/json' }));
         const link = document.createElement('a');
         link.href = url;
-        link.download = `adhd-planner-${localDay()}.json`;
+        link.download = `next-ish-${localDay()}.json`;
         document.body.append(link);
         link.click();
         link.remove();

@@ -1,4 +1,4 @@
-ADHD Planner is currently developed as a standalone web app. Prioritize accessibility, responsive layouts, performance, and cross-browser compatibility. The separate Expo/React Native app remains in the repository for future mobile work.
+Next-ish is currently developed as a standalone web app. Prioritize accessibility, responsive layouts, performance, and cross-browser compatibility. The separate Expo/React Native app remains in the repository for future mobile work.
 
 ## Web app
 

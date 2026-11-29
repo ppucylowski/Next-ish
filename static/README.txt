@@ -1,4 +1,4 @@
-ADHD Planner — web app
+Next-ish — web app
 
 Open index.html directly in a browser. It contains all HTML, CSS, and JavaScript;
 there are no dependencies, build commands, or external assets.
