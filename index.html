@@ -11,7 +11,7 @@
     * { box-sizing:border-box; }
     body { margin:0; background:var(--canvas); color:var(--ink); font-family:system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif; font-size:1rem; line-height:1.5; }
     a { color:var(--green); text-underline-offset:.2em; }
-    button,input { font:inherit; } button,a,input { -webkit-tap-highlight-color:transparent; }
+    button,input,select { font:inherit; } button,a,input,select { -webkit-tap-highlight-color:transparent; }
     button { cursor:pointer; } :focus-visible { outline:3px solid #b06c28; outline-offset:4px; }
     .skip { position:absolute; top:-100px; left:1rem; padding:.8rem; background:white; z-index:10; } .skip:focus { top:1rem; }
     main { width:100%; max-width:44rem; margin:auto; padding:calc(1.5rem + env(safe-area-inset-top)) 1.4rem 2rem; min-height:75vh; }
@@ -41,7 +41,7 @@
     .task-fields { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,13rem),1fr)); gap:.8rem; }
     .task-form label { display:grid; gap:.3rem; min-width:0; font-weight:600; }
     .task-form .optional { color:var(--muted); font-size:.85rem; font-weight:400; }
-    .task-form input:not([type=checkbox]) {
+    .task-form input:not([type=checkbox]), .task-form select {
       display:block;
       width:100%;
       min-width:0;
@@ -100,20 +100,23 @@
       { id:'2', title:'Submit reading response', minutes:15, completed:true },
       { id:'3', title:'Review biology notes', minutes:25, completed:false }
     ];
-    const events = [
-      { title:'Reading response due', time:'11:59 AM', detail:'English literature', kind:'assignment' },
-      { title:'Work shift', time:'2:00 PM – 6:00 PM', detail:'Campus café', kind:'work' }
-    ];
     const storageKey = 'adhd-planner-tasks-v2';
+    const plannerStorageKey = 'adhd-planner-data-v3';
     const legacyStorageKey = 'adhd-planner-completed-v1';
     const main = document.getElementById('main');
     const status = document.getElementById('announcement');
     const titles = { today:'One thing at a time.', calendar:'Calendar', tasks:'Tasks', progress:'Your progress', settings:'Settings' };
     const escapeHTML = value => String(value).replace(/[&<>"']/g, char => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
     let storageAvailable = true;
-    let tasks = loadTasks();
+    let storageReadable = true;
+    let storageSnapshot = null;
+    let tasks = [];
+    let events = [];
+    loadPlanner();
     let messageTimer;
     let dayTimer;
+    let calendarWeek = '';
+    let eventEditor = null;
 
     function localDay(date = new Date()) {
       const year = String(date.getFullYear()).padStart(4, '0');
@@ -137,14 +140,60 @@
         && (task.dueDate === '' || isDay(task.dueDate));
     }
 
+    function isDateTime(value) {
+      return typeof value === 'string' && /^\d{4}-\d{2}-\d{2}T(?:[01]\d|2[0-3]):[0-5]\d$/.test(value)
+        && isDay(value.slice(0, 10));
+    }
+
+    function isEvent(event) {
+      return event && typeof event.id === 'string' && event.id.length > 0
+        && typeof event.title === 'string' && event.title.trim().length > 0 && event.title.length <= 200
+        && isDateTime(event.start) && isDateTime(event.end) && event.end > event.start
+        && typeof event.weekly === 'boolean'
+        && (event.until === '' || (event.weekly && isDay(event.until) && event.until >= event.start.slice(0, 10)))
+        && event.exceptions && typeof event.exceptions === 'object' && !Array.isArray(event.exceptions)
+        && Object.entries(event.exceptions).every(([day, exception]) =>
+          isDay(day) && (exception === null || (
+            exception && typeof exception.title === 'string' && exception.title.trim().length > 0
+            && exception.title.length <= 200 && isDateTime(exception.start)
+            && isDateTime(exception.end) && exception.end > exception.start
+          ))
+        );
+    }
+
+    function isPlanner(data) {
+      return data && data.version === 1 && Array.isArray(data.tasks) && data.tasks.every(isTask)
+        && Array.isArray(data.events) && data.events.every(isEvent)
+        && new Set(data.tasks.map(task => task.id)).size === data.tasks.length
+        && new Set(data.events.map(event => event.id)).size === data.events.length;
+    }
+
+    function loadPlanner() {
+      try {
+        const saved = localStorage.getItem(plannerStorageKey);
+        if (saved === null) {
+          tasks = loadTasks();
+          return;
+        }
+        const data = JSON.parse(saved);
+        if (!isPlanner(data)) throw new Error('Invalid planner data');
+        tasks = data.tasks;
+        events = data.events;
+        storageSnapshot = saved;
+      } catch {
+        storageAvailable = false;
+        storageReadable = false;
+      }
+    }
+
     function loadTasks() {
       try {
         const saved = localStorage.getItem(storageKey);
         if (saved !== null) {
           const records = JSON.parse(saved);
-          if (Array.isArray(records)) return records.filter(isTask);
-          storageAvailable = false;
-          return [];
+          if (Array.isArray(records) && records.every(isTask)
+            && new Set(records.map(task => task.id)).size === records.length) return records;
+          throw new Error('Invalid task data');
         }
         const legacy = JSON.parse(localStorage.getItem(legacyStorageKey) || 'null');
         if (legacy && legacyTasks.some(task => typeof legacy[task.id] === 'boolean')) {
@@ -156,18 +205,24 @@
         }
       } catch {
         storageAvailable = false;
+        storageReadable = false;
       }
       return [];
     }
 
     function saveTasks() {
       try {
-        localStorage.setItem(storageKey, JSON.stringify(tasks));
+        if (!storageReadable) throw new Error('Stored planner could not be read');
+        if (localStorage.getItem(plannerStorageKey) !== storageSnapshot) throw new Error('Planner changed in another tab');
+        const data = JSON.stringify({ version:1, tasks, events });
+        localStorage.setItem(plannerStorageKey, data);
+        storageSnapshot = data;
         storageAvailable = true;
       } catch {
         storageAvailable = false;
       }
       document.getElementById('storage-warning').hidden = storageAvailable;
+      return storageAvailable;
     }
 
     function currentRoute() {
@@ -246,9 +301,6 @@
         </form>`;
     }
 
-    function eventCard(event) {
-      return `<li class="row"><span class="event-mark ${event.kind === 'work' ? 'work' : ''}" aria-hidden="true"></span><div class="row-copy"><p class="time">${event.time}</p><h3>${event.title}</h3><p class="detail">${event.detail}</p></div><span class="tag">${event.kind === 'work' ? 'WORK' : 'DUE'}</span></li>`;
-    }
     function progressSummary() {
       if (!tasks.length) {
         return '<h2>Your progress</h2><p class="encouragement">Complete a task to start seeing your progress.</p>';
@@ -291,6 +343,188 @@
         </section>`;
     }
 
+    function shiftDay(day, amount) {
+      const date = new Date(`${day}T12:00:00`);
+      date.setDate(date.getDate() + amount);
+      return localDay(date);
+    }
+
+    function weekStart(day) {
+      const weekday = new Date(`${day}T12:00:00`).getDay();
+      return shiftDay(day, -((weekday + 6) % 7));
+    }
+
+    function wallMillis(value) {
+      return Date.parse(`${value}Z`);
+    }
+
+    function wallString(milliseconds) {
+      return new Date(milliseconds).toISOString().slice(0, 16);
+    }
+
+    function occurrencesBetween(event, start, end) {
+      const week = 7 * 86400000;
+      const base = wallMillis(event.start);
+      const duration = wallMillis(event.end) - base;
+      const from = wallMillis(`${start}T00:00`);
+      const to = wallMillis(`${end}T00:00`);
+      const first = event.weekly ? Math.max(0, Math.floor((from - duration - base) / week) + 1) : 0;
+      const last = event.weekly ? Math.floor((to - 1 - base) / week) : 0;
+      const result = [];
+      for (let index = first; index <= last; index++) {
+        const occurrenceStart = base + index * week;
+        const key = wallString(occurrenceStart).slice(0, 10);
+        if (event.until && key > event.until) break;
+        if (Object.hasOwn(event.exceptions, key)) continue;
+        if (occurrenceStart < to && occurrenceStart + duration > from) {
+          result.push({ ...event, start:wallString(occurrenceStart), end:wallString(occurrenceStart + duration), key });
+        }
+      }
+      for (const [key, exception] of Object.entries(event.exceptions)) {
+        if (exception && wallMillis(exception.start) < to && wallMillis(exception.end) > from) {
+          result.push({ ...event, ...exception, key });
+        }
+      }
+      return result;
+    }
+
+    function overlap(first, second) {
+      return first.start < second.end && second.start < first.end;
+    }
+
+    function conflictingEvents(first, second) {
+      const week = 7 * 86400000;
+      const a = wallMillis(first.start);
+      const b = wallMillis(second.start);
+      const durationA = wallMillis(first.end) - a;
+      const durationB = wallMillis(second.end) - b;
+      const lastIndex = event => {
+        if (!event.weekly) return 0;
+        const lastDay = event.until || '9999-12-31';
+        return Math.floor((wallMillis(`${lastDay}T23:59`) - wallMillis(event.start)) / week);
+      };
+      const maxA = lastIndex(first);
+      const maxB = lastIndex(second);
+      const difference = a - b;
+      const minShift = Math.max(-maxB, Math.floor((-durationA - difference) / week) + 1);
+      const maxShift = Math.min(maxA, Math.ceil((durationB - difference) / week) - 1);
+      for (let shift = minShift; shift <= maxShift; shift++) {
+        const minIndex = Math.max(0, -shift);
+        const maxIndex = Math.min(maxB, maxA - shift);
+        for (let index = minIndex; index <= maxIndex; index++) {
+          const keyA = wallString(a + (index + shift) * week).slice(0, 10);
+          const keyB = wallString(b + index * week).slice(0, 10);
+          if (!Object.hasOwn(first.exceptions, keyA) && !Object.hasOwn(second.exceptions, keyB)) return true;
+        }
+      }
+      for (const exception of Object.values(first.exceptions)) {
+        if (exception && occurrencesBetween(second, exception.start.slice(0, 10), shiftDay(exception.end.slice(0, 10), 1))
+          .some(other => overlap(exception, other))) return true;
+      }
+      for (const exception of Object.values(second.exceptions)) {
+        if (exception && occurrencesBetween(first, exception.start.slice(0, 10), shiftDay(exception.end.slice(0, 10), 1))
+          .some(other => overlap(exception, other))) return true;
+      }
+      return false;
+    }
+
+    function seriesOverlapsItself(event) {
+      const week = 7 * 86400000;
+      const start = wallMillis(event.start);
+      if (event.weekly && wallMillis(event.end) - start > week) {
+        const lastDay = event.until || '9999-12-31';
+        const maxIndex = Math.floor((wallMillis(`${lastDay}T23:59`) - start) / week);
+        const lastException = Object.keys(event.exceptions).sort().at(-1) || '';
+        for (let index = 0; index <= maxIndex; index++) {
+          const day = wallString(start + index * week).slice(0, 10);
+          if (Object.hasOwn(event.exceptions, day)) continue;
+          const end = wallMillis(event.end) + index * week;
+          for (let next = index + 1; next <= maxIndex && start + next * week < end; next++) {
+            const nextDay = wallString(start + next * week).slice(0, 10);
+            if (!Object.hasOwn(event.exceptions, nextDay)) return true;
+          }
+          if (day > lastException) break;
+        }
+      }
+      return Object.entries(event.exceptions).some(([key, exception]) => exception &&
+        occurrencesBetween(event, exception.start.slice(0, 10), shiftDay(exception.end.slice(0, 10), 1))
+          .some(other => other.key !== key && overlap(exception, other)));
+    }
+
+    function eventForm() {
+      const editor = eventEditor;
+      const event = editor?.event;
+      if (editor?.scope === 'choose') {
+        return `<div class="task-form" role="group" aria-label="Choose which events to edit">
+          <p>What would you like to edit?</p>
+          <div class="task-actions">
+            <button type="button" class="button" data-event-scope="occurrence">This event</button>
+            <button type="button" class="button button-secondary" data-event-scope="series">Entire series</button>
+            <button type="button" class="button button-secondary" data-cancel-event>Cancel</button>
+          </div>
+        </div>`;
+      }
+      const selected = editor?.scope === 'occurrence' ? editor.occurrence : event;
+      const date = localDay();
+      const start = selected?.start ?? `${date}T09:00`;
+      const end = selected?.end ?? `${date}T10:00`;
+      return `<form id="event-form" class="task-form" aria-label="${event ? 'Edit event' : 'Add event'}">
+        <label>Event title<input name="title" required maxlength="200" value="${escapeHTML(selected?.title ?? '')}"></label>
+        <div class="task-fields">
+          <label>Start<input name="start" type="datetime-local" required value="${escapeHTML(start)}"></label>
+          <label>End<input name="end" type="datetime-local" required value="${escapeHTML(end)}"></label>
+        </div>
+        ${editor?.scope === 'occurrence' ? '' : `
+          <label class="important-field"><input name="weekly" type="checkbox" ${event?.weekly ? 'checked' : ''}>Repeat weekly</label>
+          <label>Repeat until <span class="optional">(optional, leave empty to repeat indefinitely)</span>
+            <input name="until" type="date" value="${escapeHTML(event?.until ?? '')}">
+          </label>`}
+        <p id="event-error" role="alert"></p>
+        <div class="task-actions">
+          <button class="button" type="submit">${event ? 'Save event' : 'Add event'}</button>
+          <button class="button button-secondary" type="button" data-cancel-event>Cancel</button>
+          ${event ? '<button class="button button-remove" type="button" data-delete-event>Delete</button>' : ''}
+        </div>
+      </form>`;
+    }
+
+    function calendarContent() {
+      const monday = calendarWeek || weekStart(localDay());
+      const days = Array.from({ length:7 }, (_, index) => shiftDay(monday, index));
+      const heading = new Intl.DateTimeFormat(undefined, { month:'long', day:'numeric', year:'numeric' });
+      return `
+        <section aria-labelledby="calendar-heading">
+          <div class="section-heading"><h2 id="calendar-heading" tabindex="-1">Week of ${heading.format(new Date(`${monday}T12:00:00`))}</h2></div>
+          <div class="task-actions">
+            <button class="button button-secondary" type="button" data-week="-7">Previous week</button>
+            <button class="button button-secondary" type="button" data-week="0">This week</button>
+            <button class="button button-secondary" type="button" data-week="7">Next week</button>
+            <button class="button" type="button" data-add-event>Add event</button>
+          </div>
+          ${eventEditor ? eventForm() : ''}
+          <div id="calendar-days">${days.map(day => {
+            const label = new Intl.DateTimeFormat(undefined, { weekday:'long', month:'short', day:'numeric' }).format(new Date(`${day}T12:00:00`));
+            const due = tasks.filter(task => task.dueDate === day);
+            const items = events.flatMap(event => occurrencesBetween(event, day, shiftDay(day, 1))).sort((a, b) => a.start.localeCompare(b.start));
+            const timeFormat = new Intl.DateTimeFormat(undefined, { hour:'numeric', minute:'2-digit' });
+            const time = value => timeFormat.format(new Date(`2000-01-01T${value.slice(11)}:00`));
+            const entries = items.map(item => {
+              const startsToday = item.start.slice(0, 10) === day;
+              const endsToday = item.end.slice(0, 10) === day;
+              const label = `${startsToday ? time(item.start) : 'Continues'} – ${endsToday ? time(item.end) : 'Continues'}`;
+              const id = escapeHTML(item.id);
+              const conflicts = events.flatMap(other => occurrencesBetween(other, day, shiftDay(day, 1)))
+                .filter(candidate => (candidate.id !== item.id || candidate.key !== item.key) && overlap(item, candidate));
+              const conflictNames = [...new Set(conflicts.map(candidate => candidate.title))];
+              return `<li class="row"><div class="row-copy"><p class="time">${label}</p><strong>${escapeHTML(item.title)}</strong>${conflictNames.length ? `<p class="storage-warning">Overlaps ${escapeHTML(conflictNames.join(', '))}</p>` : ''}</div>
+                <button type="button" class="button button-secondary" data-event-edit="${id}" data-occurrence="${item.key}" aria-label="Edit ${escapeHTML(item.title)}">Edit</button></li>`;
+            });
+            entries.push(...due.map(task => `<li class="row"><span class="row-copy">${escapeHTML(task.title)}</span><span class="tag">${task.completed ? 'DONE' : 'DUE'}</span></li>`));
+            return `<section><h3>${label}</h3>${entries.length ? `<ul>${entries.join('')}</ul>` : '<p class="encouragement">Nothing scheduled.</p>'}</section>`;
+          }).join('')}</div>
+        </section>`;
+    }
+
     function render(moveFocus = false) {
       const route = currentRoute();
       const now = new Date();
@@ -305,7 +539,7 @@
       const header = `<header class="header"><div class="header-copy"><p class="date">${date}</p><h1>${titles[route]}</h1><p class="subtitle">${route === 'today' ? 'Let’s make today feel a little lighter.' : 'A little structure. More room to breathe.'}</p></div>${route !== 'settings' ? '<a class="settings" href="#settings" aria-label="Settings">⚙</a>' : ''}</header>`;
       let content = '';
       if (route === 'today') content = todayContent(today);
-      if (route === 'calendar') content = `<section><div class="section-heading"><h2>Sample schedule</h2></div><ul>${events.map(eventCard).join('')}</ul></section>`;
+      if (route === 'calendar') content = calendarContent();
       if (route === 'tasks') content = `
         <section>
           <div id="task-composer">
@@ -319,8 +553,8 @@
           <div id="task-list">${taskList(tasks, today, true)}</div>
         </section>`;
       if (route === 'progress') content = `<section aria-label="Progress summary">${progressSummary()}</section>`;
-      if (route === 'settings') content = `<section><h2>Task storage</h2><p class="encouragement">Tasks are saved in this browser on this device when browser storage is available.</p><p class="encouragement"><a href="#today">Back to Today</a></p></section>`;
-      const warning = `<p id="storage-warning" class="storage-warning" role="status" ${storageAvailable ? 'hidden' : ''}>Browser storage is unavailable. Changes may be lost when you reload or close this page.</p>`;
+      if (route === 'settings') content = `<section><h2>Planner data</h2><p class="encouragement">Tasks and events are saved in this browser on this device.</p><div class="task-actions"><button type="button" class="button" data-export>Download backup</button></div><form id="restore-form" class="task-form"><label>Restore backup<input type="file" name="backup" accept=".json,application/json" required></label><button type="submit" class="button button-secondary">Review backup</button><p id="restore-status" role="status"></p></form></section>`;
+      const warning = `<p id="storage-warning" class="storage-warning" role="status" ${storageAvailable ? 'hidden' : ''}>Changes could not be saved. Browser storage may be unavailable or changed in another tab. Download a backup before reloading.</p>`;
       main.innerHTML = header + warning + content;
       document.title = `${route.charAt(0).toUpperCase() + route.slice(1)} · ADHD Planner`;
       document.querySelectorAll('[data-route]').forEach(link => {
@@ -353,6 +587,16 @@
 
     main.addEventListener('submit', event => {
       const form = event.target;
+      if (form instanceof HTMLFormElement && form.id === 'restore-form') {
+        event.preventDefault();
+        reviewBackup(form);
+        return;
+      }
+      if (form instanceof HTMLFormElement && form.id === 'event-form') {
+        event.preventDefault();
+        saveEvent(form);
+        return;
+      }
       if (!(form instanceof HTMLFormElement) || !form.matches('.task-form')) return;
       event.preventDefault();
       const titleField = form.elements.namedItem('title');
@@ -399,6 +643,85 @@
       }
     });
 
+    function saveEvent(form) {
+      const fields = form.elements;
+      const title = fields.namedItem('title').value.trim();
+      const start = fields.namedItem('start').value;
+      const end = fields.namedItem('end').value;
+      const weekly = fields.namedItem('weekly')?.checked || false;
+      const until = weekly ? fields.namedItem('until').value : '';
+      const error = form.querySelector('#event-error');
+      if (!title || !isDateTime(start) || !isDateTime(end) || end <= start) {
+        error.textContent = 'Enter a title and an end time after the start time.';
+        return;
+      }
+      if (until && (!isDay(until) || until < start.slice(0, 10))) {
+        error.textContent = 'The repeat end date must be on or after the start date.';
+        return;
+      }
+      const existing = eventEditor?.event;
+      let candidate;
+      if (eventEditor?.scope === 'occurrence') {
+        candidate = { ...existing, exceptions:{ ...existing.exceptions, [eventEditor.occurrence.key]:{ title, start, end } } };
+      } else if (existing) {
+        const dayOffset = (wallMillis(`${start.slice(0, 10)}T00:00`) - wallMillis(`${existing.start.slice(0, 10)}T00:00`)) / 86400000;
+        const exceptions = Object.fromEntries(Object.entries(existing.exceptions).map(([day, exception]) => [
+          shiftDay(day, dayOffset), exception
+        ]));
+        if (!Object.keys(exceptions).every(isDay)) {
+          error.textContent = 'This change moves a repeating-event exception outside the supported date range.';
+          return;
+        }
+        candidate = { ...existing, title, start, end, weekly, until, exceptions };
+      } else {
+        const id = Array.from(crypto.getRandomValues(new Uint8Array(16)), byte => byte.toString(16).padStart(2, '0')).join('');
+        candidate = { id, title, start, end, weekly, until, exceptions:{} };
+      }
+      const conflicts = events.filter(event => event.id !== candidate.id && conflictingEvents(candidate, event));
+      const conflictNames = conflicts.map(event => event.title);
+      if (seriesOverlapsItself(candidate)) conflictNames.push('another occurrence of this series');
+      if (conflictNames.length && !window.confirm(`This event overlaps ${conflictNames.join(', ')}. Save anyway?`)) return;
+      if (existing) events = events.map(event => event.id === existing.id ? candidate : event);
+      else events.push(candidate);
+      const saved = saveTasks();
+      eventEditor = null;
+      render();
+      document.getElementById('calendar-heading').focus();
+      announce(saved ? `${title} saved.` : `${title} changed for this session. Download a backup before reloading.`);
+    }
+
+    async function reviewBackup(form) {
+      const result = form.querySelector('#restore-status');
+      const file = form.elements.namedItem('backup').files[0];
+      if (!file) return;
+      try {
+        const data = JSON.parse(await file.text());
+        if (!isPlanner(data)) throw new Error('Invalid backup');
+        const current = localStorage.getItem(plannerStorageKey);
+        if (storageReadable && current !== storageSnapshot) throw new Error('Planner changed in another tab');
+        const confirmed = window.confirm(
+          `This backup contains ${data.tasks.length} tasks and ${data.events.length} events. Restore it and replace your current planner data?`
+        );
+        if (!confirmed) {
+          result.textContent = 'Restore cancelled.';
+          return;
+        }
+        if (localStorage.getItem(plannerStorageKey) !== current) throw new Error('Planner changed in another tab');
+        const serialized = JSON.stringify(data);
+        localStorage.setItem(plannerStorageKey, serialized);
+        storageSnapshot = serialized;
+        tasks = data.tasks;
+        events = data.events;
+        storageReadable = true;
+        storageAvailable = true;
+        form.reset();
+        document.getElementById('storage-warning').hidden = true;
+        result.textContent = 'Backup restored.';
+      } catch {
+        result.textContent = 'Unable to restore this backup. Check the file and browser storage.';
+      }
+    }
+
     function setTaskCompleted(id, completed) {
       const task = tasks.find(task => task.id === id);
       if (!task || task.completed === completed) return;
@@ -423,6 +746,55 @@
       if (!button) return;
       if (button.hasAttribute('data-complete-next')) {
         setTaskCompleted(button.dataset.completeNext, true);
+      } else if (button.hasAttribute('data-export')) {
+        const data = JSON.stringify({ version:1, tasks, events }, null, 2);
+        const url = URL.createObjectURL(new Blob([data], { type:'application/json' }));
+        const link = document.createElement('a');
+        link.href = url;
+        link.download = `adhd-planner-${localDay()}.json`;
+        document.body.append(link);
+        link.click();
+        link.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+      } else if (button.hasAttribute('data-week')) {
+        const amount = Number(button.dataset.week);
+        calendarWeek = amount ? shiftDay(calendarWeek || weekStart(localDay()), amount) : weekStart(localDay());
+        render();
+        main.querySelector(`[data-week="${amount}"]`).focus();
+      } else if (button.hasAttribute('data-add-event')) {
+        eventEditor = {};
+        render();
+        main.querySelector('#event-form [name="title"]').focus();
+      } else if (button.hasAttribute('data-event-edit')) {
+        const selected = events.find(item => item.id === button.dataset.eventEdit);
+        if (!selected) return;
+        const day = button.dataset.occurrence;
+        const occurrence = occurrencesBetween(selected, day, shiftDay(day, 1)).find(item => item.key === day)
+          || Object.assign({ key:day }, selected.exceptions[day]);
+        eventEditor = { event:selected, occurrence, scope:selected.weekly || Object.hasOwn(selected.exceptions, day) ? 'choose' : 'series' };
+        render();
+        (main.querySelector('[data-event-scope]') ?? main.querySelector('#event-form [name="title"]')).focus();
+      } else if (button.hasAttribute('data-event-scope')) {
+        eventEditor.scope = button.dataset.eventScope;
+        render();
+        main.querySelector('#event-form [name="title"]').focus();
+      } else if (button.hasAttribute('data-cancel-event')) {
+        eventEditor = null;
+        render();
+        main.querySelector('[data-add-event]').focus();
+      } else if (button.hasAttribute('data-delete-event')) {
+        const selected = eventEditor?.event;
+        if (!selected || !window.confirm(`Delete ${eventEditor.scope === 'occurrence' ? 'this occurrence' : 'this event'}?`)) return;
+        if (eventEditor.scope === 'occurrence') {
+          selected.exceptions[eventEditor.occurrence.key] = null;
+        } else {
+          events = events.filter(item => item.id !== selected.id);
+        }
+        saveTasks();
+        eventEditor = null;
+        render();
+        main.querySelector('[data-add-event]').focus();
+        announce('Event deleted.');
       } else if (button.hasAttribute('data-edit')) {
         const task = tasks.find(task => task.id === button.dataset.edit);
         if (!task) return;

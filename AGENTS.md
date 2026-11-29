@@ -3,8 +3,8 @@ ADHD Planner is currently developed as a standalone web app. Prioritize accessib
 ## Web app
 
 - The repository-root `index.html` contains the web app's HTML, CSS, and JavaScript. Open it directly in a browser to run it. No installation or build step is required.
-- Web navigation uses URL hashes handled in `index.html`. The calendar currently contains a sample schedule.
-- Tasks are stored in browser `localStorage` for the current site and browser profile. Preserve existing task records and the legacy completion migration when changing the data model. Dates and daily completion counts use the user's local calendar day.
+- Web navigation uses URL hashes handled in `index.html`. Calendar events and task deadlines appear in a Monday–Sunday week view.
+- Tasks and events are stored together in browser `localStorage` for the current site and browser profile. Preserve existing task records, legacy completion migration, recurring-event exceptions, and backup compatibility when changing the data model. Dates, event times, and daily completion counts use the user's local calendar day and clock.
 - `static/README.txt` documents running and hosting the web app.
 - Verify web changes in a browser, including affected interactions and responsive or keyboard behavior when relevant. The Expo lint and TypeScript commands below check the Expo project and do not validate the inline web app code.
 
@@ -15,6 +15,7 @@ Run lint and typecheck before declaring any task done.
 ```bash
 npx expo lint
 npx tsc --noEmit
+node tests/calendar.test.cjs
 ```
 
 ## Retained Expo app
