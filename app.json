@@ -1,7 +1,7 @@
 {
   "expo": {
-    "name": "mobile",
-    "slug": "mobile",
+    "name": "Next-ish",
+    "slug": "next-ish",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
@@ -21,7 +21,7 @@
     "web": {
       "favicon": "./assets/favicon.png"
     },
-    "scheme": "adhdplanner",
+    "scheme": ["next-ish", "adhdplanner"],
     "plugins": [
       "expo-router"
     ]
