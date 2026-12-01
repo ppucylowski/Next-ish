@@ -58,6 +58,18 @@
     .button-secondary { background:transparent; color:var(--green); }
     .button-remove { border-color:transparent; background:transparent; color:#8b3028; }
     .task-edit { flex-shrink:0; }
+    .task-entry { border-bottom:1px solid var(--line); }
+    .task-entry > .row { border-bottom:0; }
+    .steps { padding:0 0 1rem 2.15rem; }
+    .steps summary { color:var(--green); cursor:pointer; padding:.5rem 0; font-weight:600; }
+    .step-row { display:flex; flex-wrap:wrap; align-items:center; gap:.5rem; padding:.55rem 0; }
+    .step-row label { display:flex; flex:1 1 10rem; gap:.6rem; align-items:center; overflow-wrap:anywhere; }
+    .step-row .button { padding:.35rem .6rem; }
+    .step-form { display:flex; flex-wrap:wrap; gap:.5rem; margin:.75rem 0; }
+    .step-form input { flex:1 1 10rem; min-width:0; padding:.6rem; border:1px solid #84958b; border-radius:.6rem; }
+    .suggestions { margin:.8rem 0; padding:1rem; background:white; border:1px solid var(--line); border-radius:.8rem; }
+    .suggestions label { display:flex; gap:.5rem; align-items:center; margin:.5rem 0; }
+    .suggestions input[type=text] { flex:1; min-width:0; padding:.5rem; }
     .storage-warning { color:#8b3028; margin-top:1rem; }
     .next .button { margin-top:1rem; display:block; background:#fff; color:var(--green); }
     .daily-count { color:var(--green); font-weight:600; margin-top:.8rem; }
@@ -118,6 +130,14 @@
     let dayTimer;
     let calendarWeek = '';
     let eventEditor = null;
+    let openSteps = new Set();
+    let suggestionReview = null;
+    let suggestionSequence = 0;
+    const stepTemplates = {
+      writing:['Choose a topic', 'Find useful sources', 'Make a short outline', 'Write a first draft', 'Review and revise'],
+      studying:['Choose what to review', 'Gather notes and materials', 'Review one section', 'Practice recalling the material', 'Note what needs more practice'],
+      general:['Choose the first small action', 'Gather what you need', 'Start the first part', 'Review what is left'],
+    };
 
     function localDay(date = new Date()) {
       const year = String(date.getFullYear()).padStart(4, '0');
@@ -138,7 +158,13 @@
         && (task.important === undefined || typeof task.important === 'boolean')
         && (task.completedOn == null || (task.completed && isDay(task.completedOn)))
         && (task.minutes === null || (Number.isSafeInteger(task.minutes) && task.minutes > 0))
-        && (task.dueDate === '' || isDay(task.dueDate));
+        && (task.dueDate === '' || isDay(task.dueDate))
+        && (task.steps === undefined || (Array.isArray(task.steps)
+          && task.steps.every(step => step && typeof step.id === 'string' && step.id.length > 0
+            && typeof step.title === 'string' && step.title.trim().length > 0 && step.title.length <= 200
+            && typeof step.completed === 'boolean'
+            && (step.completedOn == null || (step.completed && isDay(step.completedOn))))
+          && new Set(task.steps.map(step => step.id)).size === task.steps.length));
     }
 
     function isDateTime(value) {
@@ -163,7 +189,7 @@
     }
 
     function isPlanner(data) {
-      return data && data.version === 1 && Array.isArray(data.tasks) && data.tasks.every(isTask)
+      return data && (data.version === 1 || data.version === 2) && Array.isArray(data.tasks) && data.tasks.every(isTask)
         && Array.isArray(data.events) && data.events.every(isEvent)
         && new Set(data.tasks.map(task => task.id)).size === data.tasks.length
         && new Set(data.events.map(event => event.id)).size === data.events.length;
@@ -215,7 +241,7 @@
       try {
         if (!storageReadable) throw new Error('Stored planner could not be read');
         if (localStorage.getItem(plannerStorageKey) !== storageSnapshot) throw new Error('Planner changed in another tab');
-        const data = JSON.stringify({ version:1, tasks, events });
+        const data = JSON.stringify({ version:2, tasks, events });
         localStorage.setItem(plannerStorageKey, data);
         storageSnapshot = data;
         storageAvailable = true;
@@ -257,7 +283,8 @@
       const title = escapeHTML(task.title);
       const details = taskDetails(task, today, editable);
       return `
-        <li class="row">
+        <li class="task-entry">
+        <div class="row">
           <label class="task-label">
             <input type="checkbox" data-task="${id}" ${task.completed ? 'checked' : ''}>
             <span class="row-copy">
@@ -266,7 +293,45 @@
             </span>
           </label>
           ${editable ? `<button type="button" class="button button-secondary task-edit" data-edit="${id}" aria-label="Edit ${title}">Edit</button>` : ''}
+        </div>
+        ${editable ? stepsPanel(task) : ''}
         </li>`;
+    }
+
+    function stepsPanel(task) {
+      const id = escapeHTML(task.id);
+      const steps = task.steps || [];
+      const review = suggestionReview?.taskId === task.id ? suggestionReview : null;
+      return `<details class="steps" data-steps-panel="${id}" ${openSteps.has(task.id) ? 'open' : ''}>
+        <summary>Small steps (${steps.filter(step => step.completed).length}/${steps.length})</summary>
+        <ul>${steps.map((step, index) => `
+          <li class="step-row" data-step-row="${escapeHTML(step.id)}">
+            <label><input type="checkbox" data-step="${escapeHTML(step.id)}" data-parent="${id}" ${step.completed ? 'checked' : ''}><span>${escapeHTML(step.title)}</span></label>
+            <div class="task-actions">
+              <button type="button" class="button button-secondary" data-step-action="up" data-parent="${id}" data-id="${escapeHTML(step.id)}" aria-label="Move ${escapeHTML(step.title)} up" ${index === 0 ? 'disabled' : ''}>↑</button>
+              <button type="button" class="button button-secondary" data-step-action="down" data-parent="${id}" data-id="${escapeHTML(step.id)}" aria-label="Move ${escapeHTML(step.title)} down" ${index === steps.length - 1 ? 'disabled' : ''}>↓</button>
+              <button type="button" class="button button-secondary" data-step-action="edit" data-parent="${id}" data-id="${escapeHTML(step.id)}" aria-label="Edit ${escapeHTML(step.title)}">Edit</button>
+              <button type="button" class="button button-remove" data-step-action="delete" data-parent="${id}" data-id="${escapeHTML(step.id)}" aria-label="Delete ${escapeHTML(step.title)}">Delete</button>
+            </div>
+          </li>`).join('')}</ul>
+        <form class="step-form" data-step-form="${id}" aria-label="Add step to ${escapeHTML(task.title)}">
+          <label class="sr-only" for="step-input-${id}">New step</label>
+          <input id="step-input-${id}" name="stepTitle" maxlength="200" required placeholder="Add a small step">
+          <button class="button" type="submit">Add step</button>
+        </form>
+        <div class="task-actions">
+          <label>Template <select data-template="${id}" aria-label="Template for ${escapeHTML(task.title)}"><option value="general">General</option><option value="writing">Writing</option><option value="studying">Studying</option></select></label>
+          <button type="button" class="button button-secondary" data-suggest-template="${id}">Suggest steps</button>
+          <button type="button" class="button button-secondary" data-suggest-ai="${id}">Suggest with AI</button>
+        </div>
+        <p class="encouragement">AI suggestions send this task's title, due date, and estimate to OpenAI.</p>
+        <p id="suggestion-status-${id}" class="encouragement" role="status"></p>
+        ${review ? `<form class="suggestions" data-review="${id}" data-review-sequence="${review.sequence}" aria-label="Review suggested steps">
+          <p>Choose and edit steps to add.</p>
+          ${review.items.map((item, index) => `<label><input type="checkbox" name="include" value="${index}" checked aria-label="Include suggestion ${index + 1}"><input type="text" name="suggestion-${index}" value="${escapeHTML(item)}" maxlength="200" aria-label="Suggestion ${index + 1}"></label>`).join('')}
+          <div class="task-actions"><button type="submit" class="button">Add selected steps</button><button type="button" class="button button-secondary" data-cancel-suggestions>Cancel</button></div>
+        </form>` : ''}
+      </details>`;
     }
 
     function taskList(items, today, editable = false) {
@@ -322,21 +387,24 @@
         return `<article class="next"><p>${message}</p></article>`;
       }
       const details = taskDetails(task, today);
+      const nextStep = (task.steps || []).find(step => !step.completed);
       return `<article class="next">
         <h3>${escapeHTML(task.title)}</h3>
         ${details ? `<div class="pill">${escapeHTML(details)}</div>` : ''}
-        <button class="button" type="button" data-complete-next="${escapeHTML(task.id)}">Mark complete</button>
+        ${nextStep ? `<p>Next step: ${escapeHTML(nextStep.title)}</p><button class="button" type="button" data-complete-step="${escapeHTML(nextStep.id)}" data-parent="${escapeHTML(task.id)}">Complete step</button>` : `<button class="button" type="button" data-complete-next="${escapeHTML(task.id)}">Mark complete</button>`}
       </article>`;
     }
 
     function todayContent(today) {
       const finished = tasks.filter(task => task.completedOn === today).length;
+      const finishedSteps = tasks.flatMap(task => task.steps || []).filter(step => step.completedOn === today).length;
       const due = tasks.filter(task => task.dueDate === today);
       return `
         <section aria-labelledby="next-step-heading">
           <div class="section-heading"><h2 id="next-step-heading" tabindex="-1">Your next step</h2><a href="#tasks">Add a task</a></div>
           ${nextAction(today)}
           <p class="daily-count">${finished} ${finished === 1 ? 'task' : 'tasks'} finished today</p>
+          <p class="daily-count">${finishedSteps} ${finishedSteps === 1 ? 'step' : 'steps'} finished today</p>
         </section>
         <section aria-labelledby="due-today-heading">
           <div class="section-heading"><h2 id="due-today-heading">Due Today</h2><a href="#tasks">All tasks</a></div>
@@ -565,8 +633,44 @@
     }
     function refreshTaskList() {
       const list = document.getElementById('task-list');
-      if (list) list.innerHTML = taskList(tasks, localDay(), true);
-      else render();
+      if (!list) {
+        render();
+        return;
+      }
+      const drafts = [...list.querySelectorAll('[data-step-form]')].map(form => ({
+        id:form.dataset.stepForm,
+        title:form.elements.namedItem('stepTitle').value,
+      }));
+      const selectedTemplates = [...list.querySelectorAll('[data-template]')].map(select => ({
+        id:select.dataset.template, value:select.value,
+      }));
+      const review = list.querySelector('[data-review]');
+      const reviewedItems = review ? [...review.querySelectorAll('[name="include"]')].map(input => ({
+        checked:input.checked,
+        title:review.elements.namedItem(`suggestion-${input.value}`).value,
+      })) : null;
+      list.querySelectorAll('[data-steps-panel]').forEach(panel => {
+        if (panel.open) openSteps.add(panel.dataset.stepsPanel);
+        else openSteps.delete(panel.dataset.stepsPanel);
+      });
+      list.innerHTML = taskList(tasks, localDay(), true);
+      drafts.forEach(draft => {
+        const input = list.querySelector(`[data-step-form="${CSS.escape(draft.id)}"] [name="stepTitle"]`);
+        if (input) input.value = draft.title;
+      });
+      selectedTemplates.forEach(selected => {
+        const select = list.querySelector(`[data-template="${CSS.escape(selected.id)}"]`);
+        if (select) select.value = selected.value;
+      });
+      const updatedReview = list.querySelector('[data-review]');
+      if (reviewedItems && updatedReview && review.dataset.review === updatedReview.dataset.review
+        && review.dataset.reviewSequence === updatedReview.dataset.reviewSequence) {
+        updatedReview.querySelectorAll('[name="include"]').forEach((input, index) => {
+          if (!reviewedItems[index]) return;
+          input.checked = reviewedItems[index].checked;
+          updatedReview.elements.namedItem(`suggestion-${input.value}`).value = reviewedItems[index].title;
+        });
+      }
     }
 
     function findTaskControl(attribute, id) {
@@ -586,8 +690,57 @@
       if (event.target instanceof HTMLInputElement) event.target.setCustomValidity('');
     });
 
+    main.addEventListener('toggle', event => {
+      const panel = event.target;
+      if (!(panel instanceof HTMLDetailsElement) || !panel.dataset.stepsPanel) return;
+      if (panel.open) openSteps.add(panel.dataset.stepsPanel);
+      else openSteps.delete(panel.dataset.stepsPanel);
+    }, true);
+
+    function makeStep(title) {
+      const id = Array.from(crypto.getRandomValues(new Uint8Array(16)), byte => byte.toString(16).padStart(2, '0')).join('');
+      return { id, title, completed:false, completedOn:null };
+    }
+
+    function addSteps(task, titles) {
+      task.steps ||= [];
+      task.steps.push(...titles.map(makeStep));
+      task.completed = false;
+      task.completedOn = null;
+      openSteps.add(task.id);
+      saveTasks();
+      refreshTaskList();
+    }
+
     main.addEventListener('submit', event => {
       const form = event.target;
+      if (form instanceof HTMLFormElement && form.dataset.stepForm) {
+        event.preventDefault();
+        const task = tasks.find(item => item.id === form.dataset.stepForm);
+        const title = form.elements.namedItem('stepTitle').value.trim();
+        if (!task || !title) return;
+        form.reset();
+        addSteps(task, [title]);
+        main.querySelector(`[data-step-form="${CSS.escape(task.id)}"] [name="stepTitle"]`)?.focus();
+        announce(`${title} added.`);
+        return;
+      }
+      if (form instanceof HTMLFormElement && form.dataset.review) {
+        event.preventDefault();
+        const task = tasks.find(item => item.id === form.dataset.review);
+        if (!task) return;
+        const titles = [...form.querySelectorAll('[name="include"]:checked')].map(input =>
+          form.elements.namedItem(`suggestion-${input.value}`).value.trim());
+        if (!titles.length || titles.some(title => !title)) {
+          form.querySelector('p').textContent = 'Select at least one non-empty step.';
+          return;
+        }
+        suggestionReview = null;
+        addSteps(task, titles);
+        main.querySelector(`[data-step-form="${CSS.escape(task.id)}"] [name="stepTitle"]`)?.focus();
+        announce(`Added ${titles.length} ${titles.length === 1 ? 'step' : 'steps'}.`);
+        return;
+      }
       if (form instanceof HTMLFormElement && form.id === 'restore-form') {
         event.preventDefault();
         reviewBackup(form);
@@ -635,7 +788,7 @@
         announce(`${title} updated.`);
       } else {
         const newId = Array.from(crypto.getRandomValues(new Uint8Array(16)), byte => byte.toString(16).padStart(2, '0')).join('');
-        tasks.unshift({ id:newId, ...fields, completed:false });
+        tasks.unshift({ id:newId, ...fields, completed:false, steps:[] });
         saveTasks();
         refreshTaskList();
         form.reset();
@@ -708,7 +861,7 @@
           return;
         }
         if (localStorage.getItem(plannerStorageKey) !== current) throw new Error('Planner changed in another tab');
-        const serialized = JSON.stringify(data);
+        const serialized = JSON.stringify({ version:2, tasks:data.tasks, events:data.events });
         localStorage.setItem(plannerStorageKey, serialized);
         storageSnapshot = serialized;
         tasks = data.tasks;
@@ -726,6 +879,15 @@
     function setTaskCompleted(id, completed) {
       const task = tasks.find(task => task.id === id);
       if (!task || task.completed === completed) return;
+      const unfinished = (task.steps || []).filter(step => !step.completed);
+      if (completed && unfinished.length && !window.confirm('Complete this task and all its remaining steps?')) {
+        refreshTaskList();
+        findTaskControl('data-task', task.id)?.focus();
+        return;
+      }
+      if (completed) {
+        unfinished.forEach(step => { step.completed = true; step.completedOn = localDay(); });
+      }
       task.completed = completed;
       task.completedOn = completed ? localDay() : null;
       saveTasks();
@@ -737,9 +899,65 @@
 
     main.addEventListener('change', event => {
       const input = event.target;
-      if (!(input instanceof HTMLInputElement) || !input.dataset.task) return;
-      setTaskCompleted(input.dataset.task, input.checked);
+      if (!(input instanceof HTMLInputElement)) return;
+      if (input.dataset.step) {
+        setStepCompleted(input.dataset.parent, input.dataset.step, input.checked);
+      } else if (input.dataset.task) {
+        setTaskCompleted(input.dataset.task, input.checked);
+      }
     });
+
+    function setStepCompleted(parentId, stepId, completed) {
+      const task = tasks.find(item => item.id === parentId);
+      const step = task?.steps?.find(item => item.id === stepId);
+      if (!step || step.completed === completed) return;
+      step.completed = completed;
+      step.completedOn = completed ? localDay() : null;
+      if (!completed) {
+        task.completed = false;
+        task.completedOn = null;
+      } else if (task.steps.every(item => item.completed)) {
+        task.completed = true;
+        task.completedOn = localDay();
+      }
+      openSteps.add(task.id);
+      saveTasks();
+      refreshTaskList();
+      const focusTarget = main.querySelector(`[data-step="${CSS.escape(step.id)}"]`)
+        ?? document.getElementById('next-step-heading');
+      focusTarget?.focus();
+      announce(completed ? `You finished “${step.title}”!` : `“${step.title}” is back on your list.`, completed);
+    }
+
+    async function suggestWithAI(task, button) {
+      const output = main.querySelector(`[id="suggestion-status-${CSS.escape(task.id)}"]`);
+      if (location.protocol === 'file:') {
+        output.textContent = 'AI suggestions need the hosted app. Choose a template to continue.';
+        return;
+      }
+      button.disabled = true;
+      output.textContent = 'Creating suggestions…';
+      try {
+        const response = await fetch('/api/suggestions', {
+          method:'POST',
+          headers:{ 'Content-Type':'application/json' },
+          body:JSON.stringify({ title:task.title, dueDate:task.dueDate, minutes:task.minutes })
+        });
+        if (!response.ok) throw new Error(response.status === 429 ? 'Daily AI limit reached.' : 'AI suggestions are unavailable.');
+        const data = await response.json();
+        if (!Array.isArray(data.steps) || !data.steps.length || !data.steps.every(item =>
+          typeof item === 'string' && item.trim() && item.length <= 200)) throw new Error('AI suggestions are unavailable.');
+        if (!tasks.includes(task) || currentRoute() !== 'tasks') return;
+        suggestionReview = { taskId:task.id, items:data.steps, sequence:++suggestionSequence };
+        openSteps.add(task.id);
+        refreshTaskList();
+        main.querySelector(`[data-review="${CSS.escape(task.id)}"] input[type="text"]`)?.focus();
+      } catch (error) {
+        if (output.isConnected) output.textContent = `${error.message} Choose a template to continue.`;
+      } finally {
+        if (button.isConnected) button.disabled = false;
+      }
+    }
 
     main.addEventListener('click', event => {
       if (!(event.target instanceof Element)) return;
@@ -747,8 +965,55 @@
       if (!button) return;
       if (button.hasAttribute('data-complete-next')) {
         setTaskCompleted(button.dataset.completeNext, true);
+      } else if (button.hasAttribute('data-complete-step')) {
+        setStepCompleted(button.dataset.parent, button.dataset.completeStep, true);
+      } else if (button.hasAttribute('data-suggest-template')) {
+        const id = button.dataset.suggestTemplate;
+        const type = main.querySelector(`[data-template="${CSS.escape(id)}"]`).value;
+        suggestionReview = { taskId:id, items:stepTemplates[type], sequence:++suggestionSequence };
+        openSteps.add(id);
+        refreshTaskList();
+        main.querySelector(`[data-review="${CSS.escape(id)}"] input[type="text"]`)?.focus();
+      } else if (button.hasAttribute('data-suggest-ai')) {
+        const task = tasks.find(item => item.id === button.dataset.suggestAi);
+        if (task) suggestWithAI(task, button);
+      } else if (button.hasAttribute('data-cancel-suggestions')) {
+        suggestionReview = null;
+        refreshTaskList();
+      } else if (button.hasAttribute('data-step-action')) {
+        const task = tasks.find(item => item.id === button.dataset.parent);
+        const index = task?.steps?.findIndex(item => item.id === button.dataset.id) ?? -1;
+        if (index < 0) return;
+        const step = task.steps[index];
+        const action = button.dataset.stepAction;
+        if (action === 'edit') {
+          const name = window.prompt('Edit step', step.title);
+          if (name === null) return;
+          const title = name.trim();
+          if (!title || title.length > 200) {
+            announce('Step name must be between 1 and 200 characters.');
+            return;
+          }
+          step.title = title;
+        } else if (action === 'delete') {
+          if (!window.confirm(`Delete “${step.title}”?`)) return;
+          task.steps.splice(index, 1);
+          if (!step.completed && task.steps.length && task.steps.every(item => item.completed) && !task.completed) {
+            task.completed = true;
+            task.completedOn = localDay();
+          }
+        } else {
+          const target = index + (action === 'up' ? -1 : 1);
+          if (target < 0 || target >= task.steps.length) return;
+          [task.steps[index], task.steps[target]] = [task.steps[target], task.steps[index]];
+        }
+        openSteps.add(task.id);
+        saveTasks();
+        refreshTaskList();
+        main.querySelector(`[data-steps-panel="${CSS.escape(task.id)}"] summary`)?.focus();
+        announce('Steps updated.');
       } else if (button.hasAttribute('data-export')) {
-        const data = JSON.stringify({ version:1, tasks, events }, null, 2);
+        const data = JSON.stringify({ version:2, tasks, events }, null, 2);
         const url = URL.createObjectURL(new Blob([data], { type:'application/json' }));
         const link = document.createElement('a');
         link.href = url;
