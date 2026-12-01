@@ -4,9 +4,13 @@ Next-ish is currently developed as a standalone web app. Prioritize accessibilit
 
 - The repository-root `index.html` contains the web app's HTML, CSS, and JavaScript. Open it directly in a browser to run it. No installation or build step is required.
 - Web navigation uses URL hashes handled in `index.html`. Calendar events and task deadlines appear in a Monday–Sunday week view.
-- Tasks and events are stored together in browser `localStorage` for the current site and browser profile. Preserve existing task records, legacy completion migration, recurring-event exceptions, and backup compatibility when changing the data model. Dates, event times, and daily completion counts use the user's local calendar day and clock.
+- Tasks, their small steps, and events are stored together in browser `localStorage` for the current site and browser profile. Preserve existing task records, legacy completion migration, recurring-event exceptions, and backup compatibility when changing the data model. The current planner and backup format uses version 2 and accepts version 1. Dates, event times, and daily completion counts use the user's local calendar day and clock.
+- Today recommends an important unfinished task first, then the earliest due date, with undated tasks last. It presents the first unfinished step and counts completed tasks and steps separately. Finishing all steps completes the parent. Unchecking or adding an unfinished step reopens it.
+- Offline suggestions use built-in templates. Users review, edit, and select suggestions before adding them. AI suggestions are requested only by an explicit user action.
+- The optional private AI backend is `worker/index.mjs`, configured by `wrangler.toml`. It validates Cloudflare Access JWTs for every request, limits each allowed identity to five AI requests per UTC day, and keeps the OpenAI key server-side. `scripts/prepare-web.cjs` generates the Worker's isolated static assets. See `README.md` for setup and migration details.
 - `static/README.txt` documents running and hosting the web app.
 - Verify web changes in a browser, including affected interactions and responsive or keyboard behavior when relevant. The Expo lint and TypeScript commands below check the Expo project and do not validate the inline web app code.
+- Inspect `git status` before editing and preserve existing changes. Keep changes focused and use the existing app structure unless the task calls for restructuring it.
 
 ## Checks
 
@@ -16,6 +20,8 @@ Run lint and typecheck before declaring any task done.
 npx expo lint
 npx tsc --noEmit
 node tests/calendar.test.cjs
+node tests/steps.test.cjs
+node tests/worker.test.mjs
 ```
 
 ## Retained Expo app

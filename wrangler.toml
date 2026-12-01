@@ -1,0 +1,19 @@
+name = "next-ish"
+main = "worker/index.mjs"
+compatibility_date = "2026-12-01"
+
+[build]
+command = "node scripts/prepare-web.cjs"
+
+[assets]
+directory = "./dist/nextish-worker"
+binding = "ASSETS"
+run_worker_first = true
+
+[[durable_objects.bindings]]
+name = "SUGGESTION_QUOTA"
+class_name = "SuggestionQuota"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["SuggestionQuota"]
