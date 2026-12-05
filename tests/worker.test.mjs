@@ -102,7 +102,7 @@ try {
   const task = { id:'a', title:'Original', completed:false, dueDate:'', minutes:null };
   const base = planner(task);
   const operation = (draft, fields = {}) => ({
-    action:'sync', epoch:0, sequence:1, device:crypto.randomUUID(), base, draft, ...fields
+    action:'sync', identity:claims.email, epoch:0, sequence:1, device:crypto.randomUUID(), base, draft, ...fields
   });
   assert.deepEqual((await sync()).planner, planner());
   const initial = operation(base, { base:planner() });
@@ -129,7 +129,22 @@ try {
   const other = await worker.fetch(req('/account/planner', { headers:{ 'Cf-Access-Jwt-Assertion':otherToken } }),
     { ...env, ALLOWED_EMAIL:otherEmail });
   assert.deepEqual((await other.json()).planner, planner());
-  const deletion = operation(base, { action:'delete', revision:resolved.revision });
+  const crossed = await worker.fetch(req('/account/planner', {
+    method:'POST', headers:{ ...headers, 'Cf-Access-Jwt-Assertion':otherToken }, body:JSON.stringify(initial)
+  }), { ...env, ALLOWED_EMAIL:otherEmail });
+  assert.equal(crossed.status, 403);
+  const series = { id:'series', title:'Class', start:'2030-12-02T09:00', end:'2030-12-02T10:00',
+    weekly:true, until:'', exceptions:{} };
+  const beforeRestore = { ...resolved.planner, events:[series] };
+  const withSeries = await sync(operation(beforeRestore, { base:resolved.planner }));
+  const movedSeries = { ...series, start:'2030-12-03T09:00', end:'2030-12-03T10:00' };
+  await sync(operation({ ...withSeries.planner, events:[movedSeries] }, {
+    action:'restore', revision:withSeries.revision, base:withSeries.planner
+  }));
+  const skipped = { ...series, exceptions:{ '2030-12-09':null } };
+  const recurringConflict = await sync(operation({ ...withSeries.planner, events:[skipped] }, { base:withSeries.planner }));
+  assert.deepEqual(recurringConflict.conflicts[0].versions, [movedSeries, skipped]);
+  const deletion = operation(base, { action:'delete', revision:recurringConflict.revision });
   const deleted = await sync(deletion);
   assert.deepEqual(deleted.planner, planner());
   assert.equal((await sync(deletion)).epoch, 1);

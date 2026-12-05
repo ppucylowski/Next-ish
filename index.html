@@ -259,7 +259,7 @@
 
       function restore(prepared) {
         if (localStorage.getItem(plannerStorageKey) !== prepared.current) throw new Error('Planner changed in another tab');
-        const data = serialize(prepared.planner, undefined, accountData ? { ...accountData, restore:true } : undefined);
+        const data = serialize(prepared.planner, undefined, accountData?.identity ? { ...accountData, restore:true } : accountData ?? undefined);
         localStorage.setItem(plannerStorageKey, data);
         snapshot = data;
         readable = true;
@@ -267,7 +267,17 @@
         return prepared.planner;
       }
 
-      return { load, save, prepareRestore, restore, serialize, get available() { return available; } };
+      function removeLegacy() {
+        try {
+          localStorage.removeItem(storageKey);
+          localStorage.removeItem(legacyStorageKey);
+          return true;
+        } catch {
+          return false;
+        }
+      }
+
+      return { load, save, prepareRestore, restore, serialize, removeLegacy, get available() { return available; } };
     })();
 
     ({ tasks, events, account:accountData = null } = plannerData.load());
@@ -290,8 +300,14 @@
 
     function updateAccountView() {
       const panel = document.getElementById('planner-account');
-      if (panel && (!panel.contains(document.activeElement) || (transferReview && !panel.querySelector('#transfer-planner')))) {
-        panel.innerHTML = accountContent();
+      if (panel && !panel.querySelector('#transfer-planner')) {
+        const content = accountContent();
+        if (content !== panel.accountMarkup) {
+          const focused = panel.contains(document.activeElement);
+          panel.innerHTML = content;
+          panel.accountMarkup = content;
+          if (focused) (panel.querySelector('a, button') ?? main).focus();
+        }
       }
       const indicator = document.getElementById('sync-status');
       if (indicator) {
@@ -309,7 +325,7 @@
     }
 
     function scheduleSync(delay = 300) {
-      if (!accountEnabled || !accountData?.identity || accountData.paused || needsSignIn) return;
+      if (!accountEnabled || !accountData?.identity || accountData.paused || needsSignIn || transferReview) return;
       clearTimeout(syncTimer);
       syncTimer = setTimeout(() => syncAccount(), delay);
     }
@@ -341,33 +357,43 @@
 
     function startOperation(action, fields = {}) {
       const sequence = accountData.sequence + 1;
-      const pending = { device:accountData.device, sequence, epoch:accountData.epoch,
+      const pending = { identity:accountData.identity, device:accountData.device, sequence, epoch:accountData.epoch,
         revision:accountData.revision, action, ...structuredClone(fields) };
-      return persistAccount({ ...accountData, sequence, pending }) ? pending : null;
+      return persistAccount({ ...accountData, sequence, pending, uploadLocal:currentPlanner() }) ? pending : null;
+    }
+
+    function plannerFormInUse() {
+      if (eventEditor || document.querySelector('#task-editor:not([hidden])')) return true;
+      if (currentRoute() === 'settings') return Boolean(document.querySelector('#restore-form input')?.files.length);
+      return [...main.querySelectorAll('form input, form select, form textarea')].some(control => {
+        if (control.type === 'checkbox') return control.checked !== control.defaultChecked;
+        if (control.tagName === 'SELECT') return false;
+        return control.value !== control.defaultValue;
+      });
     }
 
     function acceptRemote(remote, pending) {
       const local = currentPlanner();
-      const editedDuringUpload = pending?.draft
-        && JSON.stringify(local) !== JSON.stringify(pending.action === 'transfer' ? accountData.transferLocal : pending.draft);
+      const uploadLocal = accountData.uploadLocal ?? pending?.draft;
+      const editedDuringUpload = pending && uploadLocal && JSON.stringify(local) !== JSON.stringify(uploadLocal);
       const unsent = !pending && accountHasChanges();
       const keepLocal = editedDuringUpload || unsent;
       const previousConflicts = JSON.stringify(accountData.conflicts);
       const next = { ...accountData, revision:remote.revision, epoch:remote.epoch,
-        conflicts:remote.conflicts, pending:null, transferFrom:undefined, transferLocal:undefined, restore:pending?.action === 'restore' && !editedDuringUpload ? false : accountData.restore,
-        base:editedDuringUpload ? (pending.action === 'transfer' ? accountData.transferLocal : pending.draft) : (unsent ? accountData.base : remote.planner) };
+        conflicts:remote.conflicts, pending:null, transferFrom:undefined, uploadLocal:undefined, restore:pending?.action === 'restore' && !editedDuringUpload ? false : accountData.restore,
+        base:editedDuringUpload ? uploadLocal : (unsent ? accountData.base : remote.planner) };
       const planner = keepLocal ? local : remote.planner;
       const redraw = JSON.stringify(local) !== JSON.stringify(planner)
         || previousConflicts !== JSON.stringify(next.conflicts);
       if (persistAccount(next, planner) && redraw) {
         if (eventEditor?.event && conflictFor('events', eventEditor.event.id)) eventEditor = null;
         if (suggestionReview && conflictFor('tasks', suggestionReview.taskId)) suggestionReview = null;
-        render();
+        render(main.contains(document.activeElement));
       }
     }
 
     async function syncAccount({ connect = false, action, fields } = {}) {
-      if (syncing || (!connect && (!accountData?.identity || accountData.paused || needsSignIn))) return;
+      if (syncing || transferReview || (!connect && (!accountData?.identity || accountData.paused || needsSignIn))) return;
       if (!navigator.onLine) {
         accountMessage = 'Offline. Changes will sync when you reconnect.';
         updateAccountView();
@@ -429,7 +455,9 @@
             return;
           }
         } else if (action) return;
-        if (remote.revision !== accountData.revision || pending) acceptRemote(remote, pending);
+        if ((!plannerFormInUse() || action || connect) && (remote.revision !== accountData.revision || pending)) {
+          acceptRemote(remote, pending);
+        }
       } catch (error) {
         accountMessage = error.message || 'Sync failed. Local edits are available.';
       } finally {
@@ -469,29 +497,31 @@
         .filter(Boolean).join(' · ');
     }
 
-    function duplicatePairs(remote) {
-      return ['tasks','events'].flatMap(kind => currentPlanner()[kind].flatMap(local =>
-        remote.planner[kind].filter(item => item.id === local.id
+    function duplicateGroups(remote) {
+      return ['tasks','events'].flatMap(kind => currentPlanner()[kind].map(local => ({
+        kind, local, matches:remote.planner[kind].filter(item => item.id === local.id
           || item.title.trim().toLowerCase() === local.title.trim().toLowerCase())
-          .map(item => ({ kind, local, item }))));
+      })).filter(group => group.matches.length));
     }
 
     function accountContent() {
       if (!accountEnabled) return '';
       if (transferReview) {
         const counts = planner => planner.tasks.length + ' tasks and ' + planner.events.length + ' events';
-        const pairs = duplicatePairs(transferReview);
+        const groups = duplicateGroups(transferReview);
         return `<h2>Connect planner</h2><p>On this device: ${counts(currentPlanner())}. In ${escapeHTML(transferReview.identity)}: ${counts(transferReview.planner)}.</p>
           <details><summary>Review both planners</summary><h3>This device</h3><ul>${[...tasks,...events].map(item => '<li>' + escapeHTML(describeItem(item)) + '</li>').join('')}</ul>
           <h3>Account</h3><ul>${[...transferReview.planner.tasks,...transferReview.planner.events].map(item => '<li>' + escapeHTML(describeItem(item)) + '</li>').join('')}</ul></details>
-          <form id="transfer-planner" class="task-form">${pairs.map(({ local, item }, index) =>
-            `<label>Possible duplicate: ${escapeHTML(describeItem(local))} / ${escapeHTML(describeItem(item))}
-              <select name="duplicate-${index}"><option value="both">Keep both</option><option value="local">Use this device’s item</option><option value="remote">Use the account’s item</option></select></label>`).join('')}
+          <form id="transfer-planner" class="task-form">${groups.map(({ local, matches }, index) =>
+            `<label>Possible duplicate for ${escapeHTML(describeItem(local))}
+              <select name="duplicate-${index}"><option value="both">Keep all items</option>
+              ${matches.map((item, match) => `<option value="local-${match}">Replace ${escapeHTML(describeItem(item))} with the device’s item</option>
+              <option value="remote-${match}">Use ${escapeHTML(describeItem(item))} and skip the device’s item</option>`).join('')}</select></label>`).join('')}
           <button class="button" type="submit">Confirm transfer and sync</button>
           <button class="button button-secondary" type="button" data-account="local">Keep this planner local</button></form>`;
       }
       const signIn = '<a href="/account/sign-in">Sign in with email</a>';
-      if (accountData?.logoutPending) return '<h2>Planner account</h2><p>Connect to the internet to finish signing out.</p>';
+      if (accountData?.logoutPending) return '<h2>Planner account</h2><p>Sign-out is waiting for a connection.</p><button class="button" type="button" data-account="logout">Retry sign-out</button>';
       if (!accountData?.identity || accountData.paused || needsSignIn) return `<h2>Planner account</h2><p>${signIn}</p><button type="button" class="button button-secondary" data-account="connect">Connect after signing in</button>`;
       return `<h2>Planner account</h2><p>${escapeHTML(accountData.identity)}</p>
         <div class="task-actions"><button class="button" type="button" data-account="sync">Sync now</button>
@@ -507,14 +537,16 @@
       const remote = transferReview;
       if (!remote || syncing || !window.confirm('Transfer the reviewed planner data into this account?')) return;
       const draft = structuredClone(remote.planner);
-      const pairs = duplicatePairs(remote);
+      const groups = duplicateGroups(remote);
       for (const kind of ['tasks','events']) {
         for (const original of currentPlanner()[kind]) {
-          const decisions = pairs.map((pair, index) => ({ ...pair, choice:form.elements.namedItem('duplicate-' + index)?.value }))
-            .filter(pair => pair.kind === kind && pair.local === original);
-          if (decisions.some(pair => pair.choice === 'remote')) continue;
-          const replaceIds = new Set(decisions.filter(pair => pair.choice === 'local').map(pair => pair.item.id));
-          draft[kind] = draft[kind].filter(item => !replaceIds.has(item.id));
+          const index = groups.findIndex(group => group.kind === kind && group.local === original);
+          const decision = form.elements.namedItem('duplicate-' + index)?.value ?? 'both';
+          if (decision.startsWith('remote-')) continue;
+          if (decision.startsWith('local-')) {
+            const match = groups[index].matches[Number(decision.slice(6))];
+            if (match) draft[kind] = draft[kind].filter(item => item.id !== match.id);
+          }
           if (draft[kind].some(item => JSON.stringify(item) === JSON.stringify(original))) continue;
           draft[kind].push(draft[kind].some(item => item.id === original.id) ? { ...original, id:crypto.randomUUID() } : original);
         }
@@ -522,10 +554,10 @@
       const previous = accountData;
       const transferLocal = currentPlanner();
       const device = crypto.randomUUID();
-      const pending = { device, sequence:1, action:'transfer', epoch:remote.epoch, revision:remote.revision,
+      const pending = { identity:remote.identity, device, sequence:1, action:'transfer', epoch:remote.epoch, revision:remote.revision,
         base:remote.planner, draft };
       if (!persistAccount({ identity:remote.identity, epoch:remote.epoch, revision:remote.revision,
-        base:remote.planner, conflicts:remote.conflicts, device, sequence:1, pending, transferFrom:previous, transferLocal })) return;
+        base:remote.planner, conflicts:remote.conflicts, device, sequence:1, pending, transferFrom:previous, uploadLocal:transferLocal })) return;
       transferReview = null;
       render();
       syncAccount();
@@ -533,6 +565,7 @@
 
     function accountAction(button) {
       const action = button.dataset.account;
+      if (action === 'logout') return finishSignOut();
       if (action === 'connect') {
         needsSignIn = false;
         return syncAccount({ connect:true });
@@ -564,16 +597,26 @@
         ? 'Unsynchronized edits will be discarded from this device. Continue?'
         : 'Unsynchronized edits will stay on this device until you sign in again. Continue?')) return;
       const remove = action === 'remove';
+      if (remove && !plannerData.removeLegacy()) {
+        announce('Browser storage could not remove the old planner data.', true);
+        return;
+      }
       if (!persistAccount({ ...(remove ? {} : accountData), paused:true, logoutPending:true },
         remove ? { version:2, tasks:[], events:[] } : currentPlanner())) return;
       finishSignOut();
-      if (!navigator.onLine) render();
+      render();
     }
 
-    function finishSignOut() {
+    async function finishSignOut() {
       if (!accountData?.logoutPending || !navigator.onLine) return;
-      if (!persistAccount({ ...accountData, logoutPending:false })) return;
-      location.assign('/cdn-cgi/access/logout');
+      try {
+        const response = await fetch('/cdn-cgi/access/logout', { redirect:'manual', cache:'no-store' });
+        if (!response.ok && response.type !== 'opaqueredirect') throw new Error();
+        if (persistAccount({ ...accountData, logoutPending:false })) render();
+      } catch {
+        accountMessage = 'Sign-out is waiting for a connection to the account.';
+        updateAccountView();
+      }
     }
 
 
@@ -1191,14 +1234,14 @@
       try {
         const prepared = plannerData.prepareRestore(await file.text());
         const confirmed = window.confirm(
-          `This backup contains ${prepared.planner.tasks.length} tasks and ${prepared.planner.events.length} events. Restore it and replace your current planner data?`
+          `This backup contains ${prepared.planner.tasks.length} tasks and ${prepared.planner.events.length} events. Restore it and replace your current planner data?${accountData?.identity ? ' This replacement will sync to your account when connected.' : ''}`
         );
         if (!confirmed) {
           result.textContent = 'Restore cancelled.';
           return;
         }
         ({ tasks, events } = plannerData.restore(prepared));
-        if (accountData) accountData = { ...accountData, restore:true };
+        if (accountData?.identity) accountData = { ...accountData, restore:true };
         scheduleSync();
         form.reset();
         document.getElementById('storage-warning').hidden = true;

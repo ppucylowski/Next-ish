@@ -7,6 +7,8 @@ function isDeepStrictEqual(left, right) {
     && keys.every(key => Object.hasOwn(right, key) && isDeepStrictEqual(left[key], right[key]));
 }
 
+const scheduleFields = ['start', 'end', 'weekly', 'until'];
+
 const empty = () => ({ version:2, tasks:[], events:[] });
 const record = value => value !== null && typeof value === 'object' && !Array.isArray(value);
 const title = value => typeof value === 'string' && value.trim().length > 0;
@@ -75,9 +77,16 @@ function mergeValue(base, saved, incoming, kind, preferIncoming, conflict) {
   }
   if (kind === 'scalar' || ![base, saved, incoming].every(record)) return choose();
 
+  if (kind === 'item' && Object.hasOwn(base, 'exceptions')) {
+    const schedule = item => scheduleFields.map(field => item[field]);
+    const moves = item => !isDeepStrictEqual(schedule(base), schedule(item));
+    const exceptions = item => !isDeepStrictEqual(base.exceptions, item.exceptions);
+    if ((moves(saved) && exceptions(incoming)) || (moves(incoming) && exceptions(saved))) return choose();
+  }
+
   const output = Object.create(null);
   const keys = new Set([...Object.keys(base), ...Object.keys(saved), ...Object.keys(incoming)]);
-  for (const group of [['completed', 'completedOn'], ['start', 'end', 'weekly', 'until']]) {
+  for (const group of [['completed', 'completedOn'], scheduleFields]) {
     if (kind !== 'item' || !keys.has(group[0])) continue;
     const values = [base, saved, incoming].map(item => group.map(key => item[key]));
     const selected = mergeValue(...values, 'scalar', preferIncoming, conflict);
@@ -144,7 +153,7 @@ function mergePlanner(state, base, draft, replace) {
 const json = (value, status = 200) => Response.json(value, { status, headers:{ 'Cache-Control':'no-store' } });
 
 async function readOperation(request) {
-  const limit = 768 * 1024;
+  const limit = 2 * 1024 * 1024;
   if (!request.body || Number(request.headers.get('Content-Length')) > limit) throw new Error('Invalid size');
   const reader = request.body.getReader();
   const decoder = new TextDecoder('utf-8', { fatal:true });
@@ -171,7 +180,8 @@ export async function plannerRequest(request, db, identity) {
     if (request.headers.get('Origin') !== new URL(request.url).origin) return json({ error:'Invalid origin.' }, 403);
     if (!/^application\/json(?:\s*;|$)/i.test(request.headers.get('Content-Type') || '')) return json({ error:'Expected JSON.' }, 415);
     try { operation = await readOperation(request); } catch { return json({ error:'Invalid sync request.' }, 400); }
-    if (!record(operation) || typeof operation.device !== 'string' || !/^[a-f0-9-]{36}$/.test(operation.device)
+    if (!record(operation) || operation.identity !== identity) return json({ error:'The upload belongs to a different account.' }, 403);
+    if (typeof operation.device !== 'string' || !/^[a-f0-9-]{36}$/.test(operation.device)
       || !Number.isSafeInteger(operation.sequence) || operation.sequence < 1
       || !Number.isSafeInteger(operation.epoch) || operation.epoch < 0
       || !['sync','restore','transfer','resolve','delete'].includes(operation.action)

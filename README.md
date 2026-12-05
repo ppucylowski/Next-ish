@@ -56,7 +56,7 @@ Cloudflare deployment and two-device email sign-in still require verification.
 The first implementation stores an account-scoped planner snapshot, conflict
 versions, and per-device retry receipts together in D1. Conditional writes
 prevent concurrent devices from silently replacing each other. The sync
-protocol sends snapshots and caps each request at 768 KiB and stored account
+protocol sends snapshots and caps each request at 2 MiB and stored account
 state at 900 KiB. Larger planners or heavier traffic will need incremental
 changes and finer-grained storage. Record changes and capacity findings in
 the backend specification issue.
