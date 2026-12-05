@@ -131,7 +131,6 @@ function mergePlanner(state, base, draft, replace) {
           if (!variants.some(value => isDeepStrictEqual(value, candidate))) variants.push(candidate);
         };
         for (const version of existing?.versions ?? [saved ?? null]) {
-          if (existing && isDeepStrictEqual(version, previous)) addVariant(version);
           for (const preferIncoming of [false, true]) {
             const candidate = mergeValue(previous, version ?? undefined, incoming, 'item', preferIncoming, conflict) ?? null;
             addVariant(candidate);

@@ -82,6 +82,12 @@ Run `node tests/steps.test.cjs`, `node tests/calendar.test.cjs`, and
 `node tests/worker.test.mjs` to check step behavior, calendar behavior, and
 the Worker's authentication, quota, and response handling.
 
+For browser sync regressions, install Python Playwright and its Chromium
+browser, run `node scripts/prepare-web.cjs`, then start
+`node tests/browser-sync-server.mjs` in one terminal. From another terminal,
+run `python tests/browser-sync.py` and `python tests/browser-sync-stale.py`.
+The test server uses an in-memory database and simulated sign-in.
+
 Start web development in the repository-root index.html. The separate Expo
 project is available for future mobile work.
 
