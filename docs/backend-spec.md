@@ -62,6 +62,7 @@ Add an optional account with email-code sign-in and automatic synchronization of
 
 - Extend the existing standalone planner, browser storage and Worker. Preserve direct local use and offline suggestion templates. The retained Expo app is outside this milestone.
 - Use Cloudflare D1 for synchronized data and target the Workers free tier. Keep account data isolated even though the initial allowlist contains only the owner's email.
+- Design the account, synchronization and data boundaries for growth beyond the initial user. Track capacity limits, scaling trade-offs and changes to these decisions as the implementation develops; avoid treating the initial allowlist as the permanent account model.
 - The backend may read planner data. End-to-end encryption is outside this milestone. Use encrypted transport and enforce authorization on account operations.
 - Investigate Cloudflare Access email one-time codes for the sync service. The existing Worker authenticates every request, including static assets, so the serving and authorization boundary must be adjusted or otherwise designed to allow local and unsigned planner use while protecting account operations. Validate sign-in, session renewal, sign-out and offline behavior before selecting the final integration.
 - Use a durable local representation for planner state and pending changes. Preserve pending edits across reloads, connectivity loss, failures, retries and expired sessions. Synchronization resumes after reauthentication and connectivity return.
@@ -95,4 +96,4 @@ Add an optional account with email-code sign-in and automatic synchronization of
 - The current planner data is browser-local. The existing AI Worker has been locally tested with mocked responses and a dry run, and no live deployment or real-credential test has been confirmed.
 - Cloudflare D1 retains point-in-time recovery history for seven days on the free plan. Database recovery, browser copies and downloaded backups have different lifecycles.
 - The existing $5 monthly OpenAI spending guardrail applies to later live AI testing and is separate from the Cloudflare Workers free tier.
-- Test boundary review and tracker configuration remain pending.
+- Browser-level planner tests, authenticated Worker tests and a final two-device check with real sign-in are the agreed test boundaries. Track later changes and their reasons in the issue and relevant project documentation.
