@@ -1,3 +1,5 @@
+import { plannerRequest } from './planner.mjs';
+
 const MAX_REQUEST_BYTES = 4096;
 const OPENAI_URL = 'https://api.openai.com/v1/responses';
 
@@ -86,14 +88,15 @@ export class SuggestionQuota {
 
 export default {
   async fetch(request, env) {
-    const identity = await authenticate(request, env);
-    if (!identity) return json({ error: 'Sign-in required.' }, 403);
-
     const url = new URL(request.url);
-    if (url.pathname !== '/api/suggestions') {
-      if (url.pathname !== '/' && url.pathname !== '/index.html') return new Response('Not found', { status:404 });
-      return env.ASSETS.fetch(request);
+    if (['/', '/index.html', '/planner-offline.js'].includes(url.pathname)) return env.ASSETS.fetch(request);
+    if (!['/account/sign-in', '/account/planner', '/api/suggestions'].includes(url.pathname)) {
+      return new Response('Not found', { status:404 });
     }
+    const identity = await authenticate(request, env);
+    if (!identity) return json({ error:'Sign-in required.' }, 403);
+    if (url.pathname === '/account/sign-in') return Response.redirect(new URL('/?connect=1#settings', url), 303);
+    if (url.pathname === '/account/planner') return plannerRequest(request, env.PLANNERS, identity);
     if (request.method !== 'POST') return json({ error: 'Method not allowed.' }, 405);
     if (request.headers.get('Origin') !== url.origin) return json({ error: 'Invalid request origin.' }, 403);
     if (!/^application\/json(?:\s*;|$)/i.test(request.headers.get('Content-Type') || '')) {

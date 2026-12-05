@@ -29,46 +29,55 @@ profile. Download a JSON backup from Settings to keep a copy outside the
 browser. Restoring a backup replaces the current tasks and events after
 confirmation.
 
-## Private hosted AI suggestions
+## Hosted planner accounts and sync
 
-The Worker has been implemented and tested locally with mocked OpenAI and
-Access responses. It has not been deployed or tested with real credentials.
-The $5 OpenAI project limit must be configured in the OpenAI dashboard.
-Confirm the Cloudflare account, Worker target, and deployment authorization
-before deploying.
+The standalone planner opens without an account. To enable account sync on a
+Cloudflare deployment, provision a D1 database named `next-ish-planners` and
+replace the placeholder database ID in the Wrangler configuration. Apply the
+migration with `npx wrangler d1 migrations apply next-ish-planners --remote`.
+Use `--local` for a disposable local database.
 
-The optional Cloudflare Worker serves the planner and requests suggestions
-from OpenAI only when you select Suggest with AI. It sends the task title,
-due date, and estimate. The Worker uses a private API key, disables OpenAI
-response storage, and allows five requests per email per UTC day. Failed
-provider requests count toward the allowance. The default model is
-`gpt-6-luna` and can be changed with the `OPENAI_MODEL` Worker variable.
-The selected model must support the Responses API, structured output, and
-`reasoning.effort: none`. Offline templates remain available without AI.
+Create a hostname-based Cloudflare Access application protecting
+`/account/*` and `/api/suggestions` on the deployment host. Enable email
+one-time PIN and allow only the owner's email. Keep the planner shell public
+so it can open before sign-in. Set a seven-day Access application session to
+start and verify renewal and sign-out in the deployed environment. Set the
+Worker's `CF_ACCESS_TEAM_DOMAIN`, `CF_ACCESS_AUD`, and `ALLOWED_EMAIL`
+secrets. If using multiple Access applications, the Worker routes need tokens
+with the configured audience. Deploy the Worker after confirming the target.
 
-To configure a private deployment:
+In Settings, select **Sign in with email**. After signing in, review the
+browser and account planners and confirm any transfer. On a new device, sign
+in while online so the planner can download and cache its shell. Test two
+devices by transferring existing data, editing offline, reconnecting, and
+resolving a conflict. Keep a downloadable backup during rollout. A real
+Cloudflare deployment and two-device email sign-in still require verification.
 
-1. Set up a Cloudflare account, Zero Trust, and an OpenAI API project. Set
-   the OpenAI project monthly spend limit to $5 with hard enforcement.
-   Enforcement is not instantaneous.
-2. Run `npx --yes wrangler@latest deploy` from the repository root. The
-   Worker denies access until the following configuration is complete.
-3. In Cloudflare Access, protect the Worker's production and preview URLs.
-   Allow only your email address and enable email one-time PIN sign-in.
-   Record the Access team domain and application's audience tag.
-4. Set Worker secrets with `npx --yes wrangler@latest secret put NAME` for
-   `OPENAI_API_KEY`, `CF_ACCESS_TEAM_DOMAIN` (the hostname such as
-   `example.cloudflareaccess.com`), `CF_ACCESS_AUD`, and `ALLOWED_EMAIL`.
-   Enter each value interactively. Never commit credentials.
-5. Visit the protected site, sign in, and verify both task management and
-   AI suggestions. The Worker verifies the signed Access token on every
-   request, including static assets, and rejects an unknown identity.
+The first implementation stores an account-scoped planner snapshot, conflict
+versions, and per-device retry receipts together in D1. Conditional writes
+prevent concurrent devices from silently replacing each other. The sync
+protocol sends snapshots and caps each request at 2 MiB and stored account
+state at 900 KiB. Larger planners or heavier traffic will need incremental
+changes and finer-grained storage. Record changes and capacity findings in
+the backend specification issue.
+
+## Optional AI suggestions
+
+The Worker requests suggestions from OpenAI only when you select **Suggest
+with AI**. It sends the task title, due date, and estimate, disables response
+storage, and allows five requests per email per UTC day. Offline templates
+remain available. For a later live AI rollout, set the server-side
+`OPENAI_API_KEY` and configure the agreed $5 monthly OpenAI project limit
+with hard enforcement. The default model is `gpt-6-luna`, configurable
+through `OPENAI_MODEL`. The selected model needs Responses API structured
+output and `reasoning.effort: none`.
 
 Before moving to the hosted URL, download a backup from the current site.
 Restore it in Settings on the hosted site. Browser storage is scoped to the
 site address. The new backup format includes steps and the existing event
 exceptions; older versions of the app cannot read the new format.
 
+Use a Node version with built-in `node:sqlite` for the Worker tests.
 Run `node tests/steps.test.cjs`, `node tests/calendar.test.cjs`, and
 `node tests/worker.test.mjs` to check step behavior, calendar behavior, and
 the Worker's authentication, quota, and response handling.
@@ -77,11 +86,6 @@ Start web development in the repository-root index.html. The separate Expo
 project is available for future mobile work.
 
 ## Development handoff
-
-As of December 1, 2026, work is on the local `feature/small-steps` branch,
-with `master` as the pre-feature reference. The feature and Worker changes
-are uncommitted. Check `git status` before making changes or switching
-branches. No Cloudflare deployment or live OpenAI request has been verified.
 
 The current browser data and backups use planner format version 2. Existing
 version 1 planners and backups can be read and are written as version 2
