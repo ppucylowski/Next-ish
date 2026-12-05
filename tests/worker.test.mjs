@@ -1,4 +1,6 @@
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { DatabaseSync } from 'node:sqlite';
 import worker, { SuggestionQuota } from '../worker/index.mjs';
 
 const encoder = new TextEncoder();
@@ -53,11 +55,12 @@ const headers = { 'Cf-Access-Jwt-Assertion':token, Origin:'https://next.example'
 const body = JSON.stringify({ title:'Write paper', dueDate:'', minutes:20 });
 
 try {
-  assert.equal((await worker.fetch(req('/'), env)).status, 403);
-  assert.equal((await worker.fetch(req('/', { headers:{ 'Cf-Access-Jwt-Assertion':await tokenFor({ ...claims, email:'other@example.com' }) } }), env)).status, 403);
-  assert.equal((await worker.fetch(req('/', { headers:{ 'Cf-Access-Jwt-Assertion':await tokenFor({ ...claims, exp:issued - 1 }) } }), env)).status, 403);
-  assert.equal((await worker.fetch(req('/', { headers:{ 'Cf-Access-Jwt-Assertion':await tokenFor({ ...claims, aud:['other'] }) } }), env)).status, 403);
-  assert.equal((await worker.fetch(req('/', { headers:{ 'Cf-Access-Jwt-Assertion':token + 'x' } }), env)).status, 403);
+  assert.equal(await (await worker.fetch(req('/'), env)).text(), 'private app');
+  assert.equal((await worker.fetch(req('/account/planner'), env)).status, 403);
+  assert.equal((await worker.fetch(req('/account/planner', { headers:{ 'Cf-Access-Jwt-Assertion':await tokenFor({ ...claims, email:'other@example.com' }) } }), env)).status, 403);
+  assert.equal((await worker.fetch(req('/account/planner', { headers:{ 'Cf-Access-Jwt-Assertion':await tokenFor({ ...claims, exp:issued - 1 }) } }), env)).status, 403);
+  assert.equal((await worker.fetch(req('/account/planner', { headers:{ 'Cf-Access-Jwt-Assertion':await tokenFor({ ...claims, aud:['other'] }) } }), env)).status, 403);
+  assert.equal((await worker.fetch(req('/account/planner', { headers:{ 'Cf-Access-Jwt-Assertion':token + 'x' } }), env)).status, 403);
   assert.equal(await (await worker.fetch(req('/', { headers }), env)).text(), 'private app');
   assert.equal((await worker.fetch(req('/other-file', { headers }), env)).status, 404);
   assert.equal((await worker.fetch(req('/api/suggestions', { method:'POST', headers:{ ...headers, Origin:'https://other.example' }, body }), env)).status, 403);
@@ -71,6 +74,68 @@ try {
   }
   assert.equal((await worker.fetch(req('/api/suggestions', { method:'POST', headers, body }), env)).status, 429);
   assert.equal(openaiRequests, 5);
+  const sqlite = new DatabaseSync(':memory:');
+  sqlite.exec(readFileSync(new URL('../migrations/0001_planner_accounts.sql', import.meta.url), 'utf8'));
+  let failNextWrite = false;
+  env.PLANNERS = { prepare(sql) {
+    const statement = sqlite.prepare(sql);
+    return { bind: (...values) => ({
+      first: async () => statement.get(...values),
+      run: async () => {
+        if (failNextWrite) {
+          failNextWrite = false;
+          throw new Error('Unavailable');
+        }
+        return { meta:statement.run(...values) };
+      },
+    }) };
+  } };
+  const sync = async (operation, expected = 200, overrides = {}) => {
+    const response = await worker.fetch(req('/account/planner', {
+      headers, ...(operation ? { method:'POST', body:JSON.stringify(operation) } : {}), ...overrides
+    }), env);
+    const result = await response.json();
+    assert.equal(response.status, expected, JSON.stringify(result));
+    return result;
+  };
+  const planner = (...tasks) => ({ version:2, tasks, events:[] });
+  const task = { id:'a', title:'Original', completed:false, dueDate:'', minutes:null };
+  const base = planner(task);
+  const operation = (draft, fields = {}) => ({
+    action:'sync', epoch:0, sequence:1, device:crypto.randomUUID(), base, draft, ...fields
+  });
+  assert.deepEqual((await sync()).planner, planner());
+  const initial = operation(base, { base:planner() });
+  failNextWrite = true;
+  await sync(initial, 503);
+  assert.deepEqual((await sync()).planner, planner());
+  assert.deepEqual((await sync(initial)).planner, base);
+  assert.equal((await sync(initial)).revision, 1);
+  const left = operation(planner({ ...task, title:'Laptop' }));
+  const right = operation(planner({ ...task, dueDate:'2030-01-01' }));
+  await Promise.all([sync(left), sync(right)]);
+  assert.deepEqual((await sync()).planner.tasks[0], { ...task, title:'Laptop', dueDate:'2030-01-01' });
+  const second = await sync(operation(planner({ ...task, title:'Phone' })));
+  const third = await sync(operation(planner({ ...task, title:'Tablet' })));
+  assert.deepEqual(new Set(third.conflicts[0].versions.map(item => item.title)), new Set(['Laptop','Phone','Tablet']));
+  assert.ok(third.conflicts[0].versions.every(item => item.dueDate === '2030-01-01'));
+  await sync(operation(base, { action:'resolve', token:second.conflicts[0].token, choice:0 }), 409);
+  const chosen = third.conflicts[0].versions.findIndex(item => item.title === 'Phone');
+  const resolved = await sync(operation(base, { action:'resolve', token:third.conflicts[0].token, choice:chosen }));
+  assert.equal(resolved.planner.tasks[0].title, 'Phone');
+  assert.equal(resolved.conflicts.length, 0);
+  const otherEmail = 'another@example.com';
+  const otherToken = await tokenFor({ ...claims, email:otherEmail });
+  const other = await worker.fetch(req('/account/planner', { headers:{ 'Cf-Access-Jwt-Assertion':otherToken } }),
+    { ...env, ALLOWED_EMAIL:otherEmail });
+  assert.deepEqual((await other.json()).planner, planner());
+  const deletion = operation(base, { action:'delete', revision:resolved.revision });
+  const deleted = await sync(deletion);
+  assert.deepEqual(deleted.planner, planner());
+  assert.equal((await sync(deletion)).epoch, 1);
+  assert.equal((await sync(operation(base), 409)).reason, 'deleted');
+  sqlite.close();
+  console.log('Planner account isolation, concurrent edits, conflicts, retries, and deletion passed.');
   console.log('Worker authentication, quota, and AI response handling passed.');
 } finally {
   globalThis.fetch = originalFetch;

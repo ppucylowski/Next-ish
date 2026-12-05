@@ -120,6 +120,7 @@
     const status = document.getElementById('announcement');
     const titles = { today:'One thing at a time.', calendar:'Calendar', tasks:'Tasks', progress:'Your progress', settings:'Settings' };
     const escapeHTML = value => String(value).replace(/[&<>"']/g, char => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
+    let accountData = null;
     let tasks = [];
     let events = [];
     let messageTimer;
@@ -215,8 +216,8 @@
         return [];
       }
 
-      function serialize(planner, spacing) {
-        return JSON.stringify({ version:2, tasks:planner.tasks, events:planner.events }, null, spacing);
+      function serialize(planner, spacing, account) {
+        return JSON.stringify({ version:2, tasks:planner.tasks, events:planner.events, account }, null, spacing);
       }
 
       function load() {
@@ -234,11 +235,11 @@
         }
       }
 
-      function save(planner) {
+      function save(planner, account = accountData) {
         try {
           if (!readable) throw new Error('Stored planner could not be read');
           if (localStorage.getItem(plannerStorageKey) !== snapshot) throw new Error('Planner changed in another tab');
-          const data = serialize(planner);
+          const data = serialize(planner, undefined, account ?? undefined);
           localStorage.setItem(plannerStorageKey, data);
           snapshot = data;
           available = true;
@@ -258,7 +259,7 @@
 
       function restore(prepared) {
         if (localStorage.getItem(plannerStorageKey) !== prepared.current) throw new Error('Planner changed in another tab');
-        const data = serialize(prepared.planner);
+        const data = serialize(prepared.planner, undefined, accountData ? { ...accountData, restore:true } : undefined);
         localStorage.setItem(plannerStorageKey, data);
         snapshot = data;
         readable = true;
@@ -269,11 +270,317 @@
       return { load, save, prepareRestore, restore, serialize, get available() { return available; } };
     })();
 
-    ({ tasks, events } = plannerData.load());
+    ({ tasks, events, account:accountData = null } = plannerData.load());
+
+    const accountEnabled = typeof location.protocol === 'string' && /^https?:$/.test(location.protocol);
+    let accountMessage = '';
+    let syncing = false;
+    let syncTimer;
+    let needsSignIn = false;
+    let transferReview = null;
+
+    function currentPlanner() {
+      return { version:2, tasks, events };
+    }
+
+    function accountHasChanges() {
+      return accountData?.pending || accountData?.restore
+        || (accountData?.base && JSON.stringify(accountData.base) !== JSON.stringify(currentPlanner()));
+    }
+
+    function updateAccountView() {
+      const panel = document.getElementById('planner-account');
+      if (panel && (!panel.contains(document.activeElement) || (transferReview && !panel.querySelector('#transfer-planner')))) {
+        panel.innerHTML = accountContent();
+      }
+      const indicator = document.getElementById('sync-status');
+      if (indicator) {
+        const message = syncStatus();
+        if (indicator.textContent !== message) indicator.textContent = message;
+      }
+    }
+
+    function syncStatus() {
+      if (!accountEnabled) return '';
+      if (accountMessage) return accountMessage;
+      if (accountHasChanges() && !accountData?.paused) return 'Changes waiting to sync.';
+      if (accountData?.conflicts?.length && !accountData.paused) return 'Review sync conflicts in Settings.';
+      return accountData?.identity && !accountData.paused ? 'Planner is synced.' : '';
+    }
+
+    function scheduleSync(delay = 300) {
+      if (!accountEnabled || !accountData?.identity || accountData.paused || needsSignIn) return;
+      clearTimeout(syncTimer);
+      syncTimer = setTimeout(() => syncAccount(), delay);
+    }
+
+    function persistAccount(next, planner = currentPlanner()) {
+      if (!plannerData.save(planner, next)) {
+        accountMessage = 'Browser storage could not save the sync state. Download a backup before reloading.';
+        return false;
+      }
+      accountData = next ? structuredClone(next) : null;
+      ({ tasks, events } = planner);
+      return true;
+    }
+
+    async function accountRequest(operation) {
+      const options = { redirect:'manual', cache:'no-store', signal:AbortSignal.timeout(12000) };
+      if (operation) Object.assign(options, {
+        method:'POST', headers:{ 'Content-Type':'application/json' }, body:JSON.stringify(operation)
+      });
+      const response = await fetch('/account/planner', options);
+      if (response.type === 'opaqueredirect' || [401,403].includes(response.status)) {
+        needsSignIn = true;
+        throw new Error('Sign in to resume sync. Local edits are available.');
+      }
+      if (response.ok || response.status === 409) return response.json();
+      const error = await response.json().catch(() => ({}));
+      throw new Error(error.error || 'Sync is temporarily unavailable.');
+    }
+
+    function startOperation(action, fields = {}) {
+      const sequence = accountData.sequence + 1;
+      const pending = { device:accountData.device, sequence, epoch:accountData.epoch,
+        revision:accountData.revision, action, ...structuredClone(fields) };
+      return persistAccount({ ...accountData, sequence, pending }) ? pending : null;
+    }
+
+    function acceptRemote(remote, pending) {
+      const local = currentPlanner();
+      const editedDuringUpload = pending?.draft
+        && JSON.stringify(local) !== JSON.stringify(pending.action === 'transfer' ? accountData.transferLocal : pending.draft);
+      const unsent = !pending && accountHasChanges();
+      const keepLocal = editedDuringUpload || unsent;
+      const previousConflicts = JSON.stringify(accountData.conflicts);
+      const next = { ...accountData, revision:remote.revision, epoch:remote.epoch,
+        conflicts:remote.conflicts, pending:null, transferFrom:undefined, transferLocal:undefined, restore:pending?.action === 'restore' && !editedDuringUpload ? false : accountData.restore,
+        base:editedDuringUpload ? (pending.action === 'transfer' ? accountData.transferLocal : pending.draft) : (unsent ? accountData.base : remote.planner) };
+      const planner = keepLocal ? local : remote.planner;
+      const redraw = JSON.stringify(local) !== JSON.stringify(planner)
+        || previousConflicts !== JSON.stringify(next.conflicts);
+      if (persistAccount(next, planner) && redraw) {
+        if (eventEditor?.event && conflictFor('events', eventEditor.event.id)) eventEditor = null;
+        if (suggestionReview && conflictFor('tasks', suggestionReview.taskId)) suggestionReview = null;
+        render();
+      }
+    }
+
+    async function syncAccount({ connect = false, action, fields } = {}) {
+      if (syncing || (!connect && (!accountData?.identity || accountData.paused || needsSignIn))) return;
+      if (!navigator.onLine) {
+        accountMessage = 'Offline. Changes will sync when you reconnect.';
+        updateAccountView();
+        return;
+      }
+      syncing = true;
+      accountMessage = '';
+      try {
+        let remote = await accountRequest();
+        if (connect && (accountData?.identity !== remote.identity || accountData?.epoch !== remote.epoch)) {
+          transferReview = remote;
+          const local = currentPlanner();
+          if (!local.tasks.length && !local.events.length && !accountData?.identity && plannerData.available) attachAccount(remote);
+          return;
+        }
+        if (accountData.identity !== remote.identity) {
+          needsSignIn = true;
+          accountMessage = 'A different account is signed in. Review the local planner before connecting it.';
+          transferReview = remote;
+          return;
+        }
+        if (accountData.epoch !== remote.epoch && accountData.pending?.action !== 'delete') {
+          transferReview = remote;
+          accountMessage = 'The account planner was deleted or reset. Choose what to do with this device’s copy.';
+          return;
+        }
+        if (connect && accountData.restore && !accountData.pending
+          && accountData.revision !== remote.revision) {
+          if (!window.confirm('The account changed while this backup was waiting. Replace the current account planner?')) return;
+          if (!persistAccount({ ...accountData, revision:remote.revision })) return;
+        }
+        if (connect && !persistAccount({ ...accountData, paused:false })) return;
+        let pending = accountData.pending;
+        if (!pending && action) pending = startOperation(action, fields);
+        else if (!pending && accountHasChanges()) {
+          pending = startOperation(accountData.restore ? 'restore' : 'sync',
+            { base:accountData.base, draft:currentPlanner() });
+        }
+        if (pending) {
+          remote = await accountRequest(pending);
+          if (remote.reason) {
+            if (remote.reason === 'deleted' || pending.action === 'transfer') transferReview = remote;
+            if (pending.action === 'transfer') {
+              persistAccount(accountData.transferFrom ?? null);
+            } else {
+              persistAccount({ ...accountData, pending:null, revision:pending.action === 'restore' ? accountData.revision : remote.revision, conflicts:remote.conflicts,
+                paused:pending.action === 'restore' || accountData.paused });
+            }
+            accountMessage = remote.reason === 'deleted'
+              ? 'The account planner was deleted or reset. Review this device’s copy.'
+              : 'The account planner changed. Review it before trying again.';
+            render();
+            return;
+          }
+          if (pending.action === 'delete') {
+            persistAccount(null, currentPlanner());
+            accountMessage = 'Account planner deleted. This device’s copy is available locally.';
+            render();
+            return;
+          }
+        } else if (action) return;
+        if (remote.revision !== accountData.revision || pending) acceptRemote(remote, pending);
+      } catch (error) {
+        accountMessage = error.message || 'Sync failed. Local edits are available.';
+      } finally {
+        syncing = false;
+        updateAccountView();
+        scheduleSync(30000);
+      }
+    }
+
+    function attachAccount(remote) {
+      const next = { identity:remote.identity, revision:remote.revision, epoch:remote.epoch,
+        base:remote.planner, conflicts:remote.conflicts, sequence:0, device:crypto.randomUUID() };
+      if (!persistAccount(next, remote.planner)) return;
+      transferReview = null;
+      render();
+    }
+
+    function conflictFor(kind, id) {
+      return !accountData?.paused && accountData?.conflicts?.find(item => item.kind === kind && item.itemId === id);
+    }
+
+    function syncItems(kind, items) {
+      if (accountData?.paused) return items;
+      const missing = (accountData?.conflicts ?? []).filter(conflict => conflict.kind === kind
+        && !items.some(item => item.id === conflict.itemId));
+      return [...items, ...missing.map(conflict => conflict.versions.find(Boolean)).filter(Boolean)];
+    }
+
+    function describeItem(item) {
+      if (!item) return 'Delete this item';
+      return [item.title, item.important ? 'Important' : '', item.completed ? 'Completed' : '',
+        item.completedOn, item.dueDate, item.minutes ? item.minutes + ' min' : '', item.start, item.end,
+        item.weekly ? 'Weekly' : '', item.until ? 'Until ' + item.until : '',
+        ...Object.entries(item.exceptions ?? {}).map(([day, edit]) => day + (edit
+          ? ' moved to ' + edit.start + '–' + edit.end + ' (' + edit.title + ')' : ' skipped')),
+        ...(item.steps ?? []).map(step => step.title + (step.completed ? ' (done' + (step.completedOn ? ' ' + step.completedOn : '') + ')' : ''))]
+        .filter(Boolean).join(' · ');
+    }
+
+    function duplicatePairs(remote) {
+      return ['tasks','events'].flatMap(kind => currentPlanner()[kind].flatMap(local =>
+        remote.planner[kind].filter(item => item.id === local.id
+          || item.title.trim().toLowerCase() === local.title.trim().toLowerCase())
+          .map(item => ({ kind, local, item }))));
+    }
+
+    function accountContent() {
+      if (!accountEnabled) return '';
+      if (transferReview) {
+        const counts = planner => planner.tasks.length + ' tasks and ' + planner.events.length + ' events';
+        const pairs = duplicatePairs(transferReview);
+        return `<h2>Connect planner</h2><p>On this device: ${counts(currentPlanner())}. In ${escapeHTML(transferReview.identity)}: ${counts(transferReview.planner)}.</p>
+          <details><summary>Review both planners</summary><h3>This device</h3><ul>${[...tasks,...events].map(item => '<li>' + escapeHTML(describeItem(item)) + '</li>').join('')}</ul>
+          <h3>Account</h3><ul>${[...transferReview.planner.tasks,...transferReview.planner.events].map(item => '<li>' + escapeHTML(describeItem(item)) + '</li>').join('')}</ul></details>
+          <form id="transfer-planner" class="task-form">${pairs.map(({ local, item }, index) =>
+            `<label>Possible duplicate: ${escapeHTML(describeItem(local))} / ${escapeHTML(describeItem(item))}
+              <select name="duplicate-${index}"><option value="both">Keep both</option><option value="local">Use this device’s item</option><option value="remote">Use the account’s item</option></select></label>`).join('')}
+          <button class="button" type="submit">Confirm transfer and sync</button>
+          <button class="button button-secondary" type="button" data-account="local">Keep this planner local</button></form>`;
+      }
+      const signIn = '<a href="/account/sign-in">Sign in with email</a>';
+      if (accountData?.logoutPending) return '<h2>Planner account</h2><p>Connect to the internet to finish signing out.</p>';
+      if (!accountData?.identity || accountData.paused || needsSignIn) return `<h2>Planner account</h2><p>${signIn}</p><button type="button" class="button button-secondary" data-account="connect">Connect after signing in</button>`;
+      return `<h2>Planner account</h2><p>${escapeHTML(accountData.identity)}</p>
+        <div class="task-actions"><button class="button" type="button" data-account="sync">Sync now</button>
+        <button class="button button-secondary" type="button" data-account="keep">Sign out and keep local copy</button>
+        <button class="button button-remove" type="button" data-account="remove">Sign out and remove local copy</button>
+        <button class="button button-remove" type="button" data-account="delete">Delete account planner</button></div>
+        ${accountData.conflicts.map(conflict => `<fieldset><legend>Conflict for ${escapeHTML(conflict.versions.find(Boolean)?.title ?? 'planner item')}</legend>
+          ${conflict.versions.map((item, choice) => `<p>${escapeHTML(describeItem(item))} <button class="button button-secondary" type="button" data-account="resolve"
+            data-token="${escapeHTML(conflict.token)}" data-choice="${choice}">Choose version ${choice + 1}</button></p>`).join('')}</fieldset>`).join('')}`;
+    }
+
+    function confirmTransfer(form) {
+      const remote = transferReview;
+      if (!remote || syncing || !window.confirm('Transfer the reviewed planner data into this account?')) return;
+      const draft = structuredClone(remote.planner);
+      const pairs = duplicatePairs(remote);
+      for (const kind of ['tasks','events']) {
+        for (const original of currentPlanner()[kind]) {
+          const decisions = pairs.map((pair, index) => ({ ...pair, choice:form.elements.namedItem('duplicate-' + index)?.value }))
+            .filter(pair => pair.kind === kind && pair.local === original);
+          if (decisions.some(pair => pair.choice === 'remote')) continue;
+          const replaceIds = new Set(decisions.filter(pair => pair.choice === 'local').map(pair => pair.item.id));
+          draft[kind] = draft[kind].filter(item => !replaceIds.has(item.id));
+          if (draft[kind].some(item => JSON.stringify(item) === JSON.stringify(original))) continue;
+          draft[kind].push(draft[kind].some(item => item.id === original.id) ? { ...original, id:crypto.randomUUID() } : original);
+        }
+      }
+      const previous = accountData;
+      const transferLocal = currentPlanner();
+      const device = crypto.randomUUID();
+      const pending = { device, sequence:1, action:'transfer', epoch:remote.epoch, revision:remote.revision,
+        base:remote.planner, draft };
+      if (!persistAccount({ identity:remote.identity, epoch:remote.epoch, revision:remote.revision,
+        base:remote.planner, conflicts:remote.conflicts, device, sequence:1, pending, transferFrom:previous, transferLocal })) return;
+      transferReview = null;
+      render();
+      syncAccount();
+    }
+
+    function accountAction(button) {
+      const action = button.dataset.account;
+      if (action === 'connect') {
+        needsSignIn = false;
+        return syncAccount({ connect:true });
+      }
+      if (action === 'local') {
+        if (persistAccount(accountData ? { ...accountData, paused:true } : null)) {
+          transferReview = null;
+          accountMessage = '';
+          render();
+        }
+        return;
+      }
+      if (action === 'sync') return syncAccount();
+      if (syncing || (['resolve','delete'].includes(action) && accountHasChanges())) {
+        announce('Wait for the current sync before continuing.', true);
+        return;
+      }
+      if (action === 'resolve') {
+        return syncAccount({ action, fields:{ token:button.dataset.token, choice:Number(button.dataset.choice) } });
+      }
+      if (action === 'delete') {
+        if (window.confirm('Delete the synchronized planner and keep your sign-in account? Cloudflare can retain recovery history for seven days. Local copies and downloaded backups are separate.')) {
+          return syncAccount({ action });
+        }
+        return;
+      }
+      if (!['keep','remove'].includes(action)) return;
+      if (accountHasChanges() && !window.confirm(action === 'remove'
+        ? 'Unsynchronized edits will be discarded from this device. Continue?'
+        : 'Unsynchronized edits will stay on this device until you sign in again. Continue?')) return;
+      const remove = action === 'remove';
+      if (!persistAccount({ ...(remove ? {} : accountData), paused:true, logoutPending:true },
+        remove ? { version:2, tasks:[], events:[] } : currentPlanner())) return;
+      finishSignOut();
+      if (!navigator.onLine) render();
+    }
+
+    function finishSignOut() {
+      if (!accountData?.logoutPending || !navigator.onLine) return;
+      if (!persistAccount({ ...accountData, logoutPending:false })) return;
+      location.assign('/cdn-cgi/access/logout');
+    }
+
 
     function saveTasks() {
       const saved = plannerData.save({ tasks, events });
       document.getElementById('storage-warning').hidden = saved;
+      if (saved && accountEnabled) { updateAccountView(); scheduleSync(); }
       return saved;
     }
 
@@ -401,7 +708,7 @@
     }
 
     function nextAction(today) {
-      const pending = tasks.filter(task => !task.completed);
+      const pending = syncItems('tasks', tasks).filter(task => !task.completed);
       const task = pending.sort((a, b) => {
         const importance = Number(!a.important) - Number(!b.important);
         const hasDueDate = Number(!a.dueDate) - Number(!b.dueDate);
@@ -423,7 +730,7 @@
     function todayContent(today) {
       const finished = tasks.filter(task => task.completedOn === today).length;
       const finishedSteps = tasks.flatMap(task => task.steps || []).filter(step => step.completedOn === today).length;
-      const due = tasks.filter(task => task.dueDate === today);
+      const due = syncItems('tasks', tasks).filter(task => task.dueDate === today);
       return `
         <section aria-labelledby="next-step-heading">
           <div class="section-heading"><h2 id="next-step-heading" tabindex="-1">Your next step</h2><a href="#tasks">Add a task</a></div>
@@ -598,8 +905,8 @@
           ${eventEditor ? eventForm() : ''}
           <div id="calendar-days">${days.map(day => {
             const label = new Intl.DateTimeFormat(undefined, { weekday:'long', month:'short', day:'numeric' }).format(new Date(`${day}T12:00:00`));
-            const due = tasks.filter(task => task.dueDate === day);
-            const items = events.flatMap(event => occurrencesBetween(event, day, shiftDay(day, 1))).sort((a, b) => a.start.localeCompare(b.start));
+            const due = syncItems('tasks', tasks).filter(task => task.dueDate === day);
+            const items = syncItems('events', events).flatMap(event => occurrencesBetween(event, day, shiftDay(day, 1))).sort((a, b) => a.start.localeCompare(b.start));
             const timeFormat = new Intl.DateTimeFormat(undefined, { hour:'numeric', minute:'2-digit' });
             const time = value => timeFormat.format(new Date(`2000-01-01T${value.slice(11)}:00`));
             const entries = items.map(item => {
@@ -644,12 +951,14 @@
         </section>
         <section>
           <div class="section-heading"><h2>Saved tasks</h2></div>
-          <div id="task-list">${taskList(tasks, today, true)}</div>
+          <div id="task-list">${taskList(syncItems('tasks', tasks), today, true)}</div>
         </section>`;
       if (route === 'progress') content = `<section aria-label="Progress summary">${progressSummary()}</section>`;
       if (route === 'settings') content = `<section><h2>Planner data</h2><p class="encouragement">Tasks and events are saved in this browser on this device.</p><div class="task-actions"><button type="button" class="button" data-export>Download backup</button></div><form id="restore-form" class="task-form"><label>Restore backup<input type="file" name="backup" accept=".json,application/json" required></label><button type="submit" class="button button-secondary">Review backup</button><p id="restore-status" role="status"></p></form></section>`;
       const warning = `<p id="storage-warning" class="storage-warning" role="status" ${plannerData.available ? 'hidden' : ''}>Changes could not be saved. Browser storage may be unavailable or changed in another tab. Download a backup before reloading.</p>`;
-      main.innerHTML = header + warning + content;
+      if (route === 'settings' && accountEnabled) content += `<section id="planner-account">${accountContent()}</section>`;
+      main.innerHTML = header + warning + `<p id="sync-status" role="status">${escapeHTML(syncStatus())}</p>` + content;
+      disableConflictedControls();
       document.title = `${route.charAt(0).toUpperCase() + route.slice(1)} · Next-ish`;
       document.querySelectorAll('[data-route]').forEach(link => {
         if (link.dataset.route === route) link.setAttribute('aria-current','page'); else link.removeAttribute('aria-current');
@@ -678,7 +987,8 @@
         if (panel.open) openSteps.add(panel.dataset.stepsPanel);
         else openSteps.delete(panel.dataset.stepsPanel);
       });
-      list.innerHTML = taskList(tasks, localDay(), true);
+      list.innerHTML = taskList(syncItems('tasks', tasks), localDay(), true);
+      disableConflictedControls();
       drafts.forEach(draft => {
         const input = list.querySelector(`[data-step-form="${CSS.escape(draft.id)}"] [name="stepTitle"]`);
         if (input) input.value = draft.title;
@@ -764,6 +1074,11 @@
         addSteps(task, titles);
         main.querySelector(`[data-step-form="${CSS.escape(task.id)}"] [name="stepTitle"]`)?.focus();
         announce(`Added ${titles.length} ${titles.length === 1 ? 'step' : 'steps'}.`);
+        return;
+      }
+      if (form instanceof HTMLFormElement && form.id === 'transfer-planner') {
+        event.preventDefault();
+        confirmTransfer(form);
         return;
       }
       if (form instanceof HTMLFormElement && form.id === 'restore-form') {
@@ -883,6 +1198,8 @@
           return;
         }
         ({ tasks, events } = plannerData.restore(prepared));
+        if (accountData) accountData = { ...accountData, restore:true };
+        scheduleSync();
         form.reset();
         document.getElementById('storage-warning').hidden = true;
         result.textContent = 'Backup restored.';
@@ -1027,6 +1344,8 @@
         refreshTaskList();
         main.querySelector(`[data-steps-panel="${CSS.escape(task.id)}"] summary`)?.focus();
         announce('Steps updated.');
+      } else if (button.hasAttribute('data-account')) {
+        accountAction(button);
       } else if (button.hasAttribute('data-export')) {
         const data = plannerData.serialize({ tasks, events }, 2);
         const url = URL.createObjectURL(new Blob([data], { type:'application/json' }));
@@ -1097,6 +1416,33 @@
         announce(`${task.title} deleted.`);
       }
     });
+
+    function disableConflictedControls() {
+      if (!accountData?.conflicts?.length || accountData.paused) return;
+      for (const control of main.querySelectorAll('button, input, select')) {
+        const { task, edit, parent, completeNext, eventEdit, template, suggestTemplate, suggestAi } = control.dataset;
+        const form = control.closest('form');
+        const taskId = task ?? edit ?? parent ?? completeNext ?? template ?? suggestTemplate ?? suggestAi
+          ?? form?.dataset.stepForm ?? form?.dataset.editing ?? form?.dataset.review;
+        if (conflictFor('tasks', taskId) || conflictFor('events', eventEdit)) control.disabled = true;
+      }
+    }
+
+    if (accountEnabled) {
+      window.addEventListener('online', () => { finishSignOut(); scheduleSync(0); });
+      finishSignOut();
+      window.addEventListener('offline', () => {
+        if (!accountData?.identity || accountData.paused) return;
+        accountMessage = 'Offline. Local edits are available.';
+        updateAccountView();
+      });
+      if ('serviceWorker' in navigator) navigator.serviceWorker.register('/planner-offline.js').catch(() => {});
+      const signInReturn = new URLSearchParams(location.search).has('connect');
+      if (signInReturn) {
+        history.replaceState(null, '', location.pathname + location.hash);
+        syncAccount({ connect:true });
+      } else scheduleSync(0);
+    }
 
     document.querySelector('.skip').addEventListener('click', event => {
       event.preventDefault();
