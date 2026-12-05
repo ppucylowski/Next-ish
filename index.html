@@ -120,12 +120,8 @@
     const status = document.getElementById('announcement');
     const titles = { today:'One thing at a time.', calendar:'Calendar', tasks:'Tasks', progress:'Your progress', settings:'Settings' };
     const escapeHTML = value => String(value).replace(/[&<>"']/g, char => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
-    let storageAvailable = true;
-    let storageReadable = true;
-    let storageSnapshot = null;
     let tasks = [];
     let events = [];
-    loadPlanner();
     let messageTimer;
     let dayTimer;
     let calendarWeek = '';
@@ -195,26 +191,12 @@
         && new Set(data.events.map(event => event.id)).size === data.events.length;
     }
 
-    function loadPlanner() {
-      try {
-        const saved = localStorage.getItem(plannerStorageKey);
-        if (saved === null) {
-          tasks = loadTasks();
-          return;
-        }
-        const data = JSON.parse(saved);
-        if (!isPlanner(data)) throw new Error('Invalid planner data');
-        tasks = data.tasks;
-        events = data.events;
-        storageSnapshot = saved;
-      } catch {
-        storageAvailable = false;
-        storageReadable = false;
-      }
-    }
+    const plannerData = (() => {
+      let available = true;
+      let readable = true;
+      let snapshot = null;
 
-    function loadTasks() {
-      try {
+      function loadTasks() {
         const saved = localStorage.getItem(storageKey);
         if (saved !== null) {
           const records = JSON.parse(saved);
@@ -230,26 +212,69 @@
             completed:typeof legacy[task.id] === 'boolean' ? legacy[task.id] : task.completed
           }));
         }
-      } catch {
-        storageAvailable = false;
-        storageReadable = false;
+        return [];
       }
-      return [];
-    }
+
+      function serialize(planner, spacing) {
+        return JSON.stringify({ version:2, tasks:planner.tasks, events:planner.events }, null, spacing);
+      }
+
+      function load() {
+        try {
+          const saved = localStorage.getItem(plannerStorageKey);
+          if (saved === null) return { tasks:loadTasks(), events:[] };
+          const planner = JSON.parse(saved);
+          if (!isPlanner(planner)) throw new Error('Invalid planner data');
+          snapshot = saved;
+          return planner;
+        } catch {
+          available = false;
+          readable = false;
+          return { tasks:[], events:[] };
+        }
+      }
+
+      function save(planner) {
+        try {
+          if (!readable) throw new Error('Stored planner could not be read');
+          if (localStorage.getItem(plannerStorageKey) !== snapshot) throw new Error('Planner changed in another tab');
+          const data = serialize(planner);
+          localStorage.setItem(plannerStorageKey, data);
+          snapshot = data;
+          available = true;
+        } catch {
+          available = false;
+        }
+        return available;
+      }
+
+      function prepareRestore(text) {
+        const planner = JSON.parse(text);
+        if (!isPlanner(planner)) throw new Error('Invalid backup');
+        const current = localStorage.getItem(plannerStorageKey);
+        if (readable && current !== snapshot) throw new Error('Planner changed in another tab');
+        return { planner, current };
+      }
+
+      function restore(prepared) {
+        if (localStorage.getItem(plannerStorageKey) !== prepared.current) throw new Error('Planner changed in another tab');
+        const data = serialize(prepared.planner);
+        localStorage.setItem(plannerStorageKey, data);
+        snapshot = data;
+        readable = true;
+        available = true;
+        return prepared.planner;
+      }
+
+      return { load, save, prepareRestore, restore, serialize, get available() { return available; } };
+    })();
+
+    ({ tasks, events } = plannerData.load());
 
     function saveTasks() {
-      try {
-        if (!storageReadable) throw new Error('Stored planner could not be read');
-        if (localStorage.getItem(plannerStorageKey) !== storageSnapshot) throw new Error('Planner changed in another tab');
-        const data = JSON.stringify({ version:2, tasks, events });
-        localStorage.setItem(plannerStorageKey, data);
-        storageSnapshot = data;
-        storageAvailable = true;
-      } catch {
-        storageAvailable = false;
-      }
-      document.getElementById('storage-warning').hidden = storageAvailable;
-      return storageAvailable;
+      const saved = plannerData.save({ tasks, events });
+      document.getElementById('storage-warning').hidden = saved;
+      return saved;
     }
 
     function currentRoute() {
@@ -623,7 +648,7 @@
         </section>`;
       if (route === 'progress') content = `<section aria-label="Progress summary">${progressSummary()}</section>`;
       if (route === 'settings') content = `<section><h2>Planner data</h2><p class="encouragement">Tasks and events are saved in this browser on this device.</p><div class="task-actions"><button type="button" class="button" data-export>Download backup</button></div><form id="restore-form" class="task-form"><label>Restore backup<input type="file" name="backup" accept=".json,application/json" required></label><button type="submit" class="button button-secondary">Review backup</button><p id="restore-status" role="status"></p></form></section>`;
-      const warning = `<p id="storage-warning" class="storage-warning" role="status" ${storageAvailable ? 'hidden' : ''}>Changes could not be saved. Browser storage may be unavailable or changed in another tab. Download a backup before reloading.</p>`;
+      const warning = `<p id="storage-warning" class="storage-warning" role="status" ${plannerData.available ? 'hidden' : ''}>Changes could not be saved. Browser storage may be unavailable or changed in another tab. Download a backup before reloading.</p>`;
       main.innerHTML = header + warning + content;
       document.title = `${route.charAt(0).toUpperCase() + route.slice(1)} · Next-ish`;
       document.querySelectorAll('[data-route]').forEach(link => {
@@ -849,25 +874,15 @@
       const file = form.elements.namedItem('backup').files[0];
       if (!file) return;
       try {
-        const data = JSON.parse(await file.text());
-        if (!isPlanner(data)) throw new Error('Invalid backup');
-        const current = localStorage.getItem(plannerStorageKey);
-        if (storageReadable && current !== storageSnapshot) throw new Error('Planner changed in another tab');
+        const prepared = plannerData.prepareRestore(await file.text());
         const confirmed = window.confirm(
-          `This backup contains ${data.tasks.length} tasks and ${data.events.length} events. Restore it and replace your current planner data?`
+          `This backup contains ${prepared.planner.tasks.length} tasks and ${prepared.planner.events.length} events. Restore it and replace your current planner data?`
         );
         if (!confirmed) {
           result.textContent = 'Restore cancelled.';
           return;
         }
-        if (localStorage.getItem(plannerStorageKey) !== current) throw new Error('Planner changed in another tab');
-        const serialized = JSON.stringify({ version:2, tasks:data.tasks, events:data.events });
-        localStorage.setItem(plannerStorageKey, serialized);
-        storageSnapshot = serialized;
-        tasks = data.tasks;
-        events = data.events;
-        storageReadable = true;
-        storageAvailable = true;
+        ({ tasks, events } = plannerData.restore(prepared));
         form.reset();
         document.getElementById('storage-warning').hidden = true;
         result.textContent = 'Backup restored.';
@@ -1013,7 +1028,7 @@
         main.querySelector(`[data-steps-panel="${CSS.escape(task.id)}"] summary`)?.focus();
         announce('Steps updated.');
       } else if (button.hasAttribute('data-export')) {
-        const data = JSON.stringify({ version:2, tasks, events }, null, 2);
+        const data = plannerData.serialize({ tasks, events }, 2);
         const url = URL.createObjectURL(new Blob([data], { type:'application/json' }));
         const link = document.createElement('a');
         link.href = url;
