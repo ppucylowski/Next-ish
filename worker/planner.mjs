@@ -39,9 +39,10 @@ const validEvent = event => record(event) && id(event.id) && title(event.title) 
 const validPlanner = value => record(value) && value.version === 2
   && unique(value.tasks, validTask) && unique(value.events, validEvent);
 
-function mergeValue(base, saved, incoming, kind, preferIncoming, conflict) {
+function mergeValue(base, saved, incoming, kind, preferIncoming, conflict, alternatives = []) {
   if (isDeepStrictEqual(base, incoming) || isDeepStrictEqual(saved, incoming)) return saved;
-  if (isDeepStrictEqual(base, saved)) return incoming;
+  const hasAlternative = alternatives.some(value => !isDeepStrictEqual(value, saved));
+  if (!hasAlternative && isDeepStrictEqual(base, saved)) return incoming;
   const choose = () => {
     conflict.found = true;
     return preferIncoming ? incoming : saved;
@@ -49,16 +50,22 @@ function mergeValue(base, saved, incoming, kind, preferIncoming, conflict) {
   if (kind === 'steps' && [base, saved, incoming].every(value => value === undefined || Array.isArray(value))) {
     const lists = [base ?? [], saved ?? [], incoming ?? []];
     const maps = lists.map(steps => new Map(steps.map(step => [step.id, step])));
+    const otherOrders = alternatives.filter(Array.isArray).map(steps => new Map(steps.map(step => [step.id, step])));
     const versions = new Map();
     for (const stepId of new Set(maps.flatMap(map => [...map.keys()]))) {
-      const step = mergeValue(...maps.map(map => map.get(stepId)), 'item', preferIncoming, conflict);
+      const step = mergeValue(...maps.map(map => map.get(stepId)), 'item', preferIncoming, conflict,
+        otherOrders.map(map => map.get(stepId)));
       if (step) versions.set(stepId, step);
     }
     const orders = lists.map(list => list.map(step => step.id).filter(id => versions.has(id)));
     const shared = orders.map(order => order.filter(id => orders.every(other => other.includes(id))));
+    const contestedOrder = otherOrders.some(map => {
+      const ids = shared[1].filter(id => map.has(id));
+      return !isDeepStrictEqual(ids, [...map.keys()].filter(id => ids.includes(id)));
+    });
     let order = orders[0];
     if (!isDeepStrictEqual(shared[1], shared[2])) {
-      if (isDeepStrictEqual(shared[0], shared[1])) order = orders[2];
+      if (isDeepStrictEqual(shared[0], shared[1]) && !contestedOrder) order = orders[2];
       else if (isDeepStrictEqual(shared[0], shared[2])) order = orders[1];
       else {
         conflict.found = true;
@@ -86,10 +93,12 @@ function mergeValue(base, saved, incoming, kind, preferIncoming, conflict) {
 
   const output = Object.create(null);
   const keys = new Set([...Object.keys(base), ...Object.keys(saved), ...Object.keys(incoming)]);
+  const otherRecords = alternatives.filter(record);
   for (const group of [['completed', 'completedOn'], scheduleFields]) {
     if (kind !== 'item' || !keys.has(group[0])) continue;
     const values = [base, saved, incoming].map(item => group.map(key => item[key]));
-    const selected = mergeValue(...values, 'scalar', preferIncoming, conflict);
+    const selected = mergeValue(...values, 'scalar', preferIncoming, conflict,
+      otherRecords.map(item => group.map(key => item[key])));
     group.forEach((key, index) => {
       keys.delete(key);
       if (selected[index] !== undefined) output[key] = selected[index];
@@ -98,7 +107,8 @@ function mergeValue(base, saved, incoming, kind, preferIncoming, conflict) {
   for (const key of keys) {
     const child = key === 'steps' && kind === 'item' ? 'steps'
       : key === 'exceptions' && kind === 'item' ? 'exceptions' : 'scalar';
-    const next = mergeValue(base[key], saved[key], incoming[key], child, preferIncoming, conflict);
+    const next = mergeValue(base[key], saved[key], incoming[key], child, preferIncoming, conflict,
+      otherRecords.map(item => item[key]));
     if (next !== undefined) output[key] = next;
   }
   if (kind === 'item' && output.steps?.length) {
@@ -130,9 +140,11 @@ function mergePlanner(state, base, draft, replace) {
         const addVariant = candidate => {
           if (!variants.some(value => isDeepStrictEqual(value, candidate))) variants.push(candidate);
         };
+        // Existing choices establish which fields are already contested, even when a device's base matches one choice.
+        const alternatives = existing?.versions.map(item => item ?? undefined);
         for (const version of existing?.versions ?? [saved ?? null]) {
           for (const preferIncoming of [false, true]) {
-            const candidate = mergeValue(previous, version ?? undefined, incoming, 'item', preferIncoming, conflict) ?? null;
+            const candidate = mergeValue(previous, version ?? undefined, incoming, 'item', preferIncoming, conflict, alternatives) ?? null;
             addVariant(candidate);
           }
         }
