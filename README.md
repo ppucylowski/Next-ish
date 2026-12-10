@@ -96,3 +96,6 @@ project is available for future mobile work.
 The current browser data and backups use planner format version 2. Existing
 version 1 planners and backups can be read and are written as version 2
 after a save or restore. The retained Expo app is separate from the web app.
+
+After backend setup is complete, refresh the standalone web planner with a
+more modern visual design.
