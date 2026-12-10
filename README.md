@@ -82,6 +82,12 @@ Run `node tests/steps.test.cjs`, `node tests/calendar.test.cjs`, and
 `node tests/worker.test.mjs` to check step behavior, calendar behavior, and
 the Worker's authentication, quota, and response handling.
 
+For browser sync regressions, install Python Playwright and its Chromium
+browser, run `node scripts/prepare-web.cjs`, then start
+`node tests/browser-sync-server.mjs` in one terminal. From another terminal,
+run `python tests/browser-sync.py` and `python tests/browser-sync-stale.py`.
+The test server uses an in-memory database and simulated sign-in.
+
 Start web development in the repository-root index.html. The separate Expo
 project is available for future mobile work.
 
@@ -90,3 +96,6 @@ project is available for future mobile work.
 The current browser data and backups use planner format version 2. Existing
 version 1 planners and backups can be read and are written as version 2
 after a save or restore. The retained Expo app is separate from the web app.
+
+After backend setup is complete, refresh the standalone web planner with a
+more modern visual design.

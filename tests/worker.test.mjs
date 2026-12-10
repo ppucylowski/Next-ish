@@ -124,6 +124,19 @@ try {
   const resolved = await sync(operation(base, { action:'resolve', token:third.conflicts[0].token, choice:chosen }));
   assert.equal(resolved.planner.tasks[0].title, 'Phone');
   assert.equal(resolved.conflicts.length, 0);
+  const steps = ['one', 'two', 'three'].map(id => ({ id, title:id, completed:false }));
+  const ordered = { ...task, id:'ordered', steps };
+  const withSteps = await sync(operation(planner(resolved.planner.tasks[0], ordered), { base:resolved.planner }));
+  const orderBase = withSteps.planner;
+  const orderDraft = list => planner(orderBase.tasks[0], { ...ordered, steps:list });
+  await sync(operation(orderDraft([steps[1], steps[0], steps[2]]), { base:orderBase }));
+  await sync(operation(orderDraft([steps[0], steps[2], steps[1]]), { base:orderBase }));
+  const renamed = await sync(operation(orderDraft([{ ...steps[0], title:'renamed' }, steps[1], steps[2]]), { base:orderBase }));
+  const orderConflict = renamed.conflicts.find(conflict => conflict.itemId === 'ordered');
+  assert.ok(orderConflict.versions.length >= 2);
+  assert.ok(orderConflict.versions.every(version => version.steps.find(step => step.id === 'one').title === 'renamed'));
+  const cleared = await sync(operation(renamed.planner, { action:'resolve', token:orderConflict.token, choice:0 }));
+  await sync(operation(resolved.planner, { base:cleared.planner }));
   const otherEmail = 'another@example.com';
   const otherToken = await tokenFor({ ...claims, email:otherEmail });
   const other = await worker.fetch(req('/account/planner', { headers:{ 'Cf-Access-Jwt-Assertion':otherToken } }),

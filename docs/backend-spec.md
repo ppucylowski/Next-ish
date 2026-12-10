@@ -70,10 +70,12 @@ Add an optional account with email-code sign-in and automatic synchronization of
 - Treat ordering conflicts explicitly and preserve safely merged step contents. Keep conflicting tasks visible and disable their editing and completion until resolution. Preserve existing task and small-step completion invariants and local-day counts.
 - Synchronize the complete planner including task and step completion data, event recurrence and exceptions, step order and deletions. Preserve local-calendar-day and local-clock semantics.
 - Make first-time transfer and merges explicit and reviewable, flag possible duplicates without treating a matching title as proof, and require consent before transfer into a different account.
+- Allow edits while a transfer is in flight. Carry edits to retained items across any ID changes; if an excluded device item is edited after review, preserve the edited item separately.
 - Continue to read existing planner and backup formats, including versions 1 and 2 and legacy completion migration. Restore is an explicit replacement that synchronizes while preserving subsequent offline edits for conflict review. Retain manual backup export.
 - Warn about unsynchronized changes during sign-out. Retaining the local copy preserves waiting edits. Removing it requires separate confirmation when those edits would be discarded.
 - Delete synchronized planner data after explicit confirmation without deleting the account. Prevent stale offline devices from automatically recreating deleted data and offer local retention or an explicit new planner. Explain the seven-day Cloudflare database recovery window and that local copies and downloaded backups are separate.
 - Show accessible synchronization, waiting, failure and conflict states. Preserve existing responsive, keyboard and cross-browser behavior.
+- On an index-only static host, omit account controls and Worker service-worker registration. Keep account recovery available for an existing account when its service is temporarily unavailable.
 - Keep AI suggestions optional and user initiated. Live deployment and the agreed $5 monthly OpenAI guardrail are follow-up work.
 - The exact database schema, sync contract, session lifetime and final sign-in provider remain design work. A newly connected device needs network access for first sign-in and download.
 
