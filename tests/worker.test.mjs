@@ -124,18 +124,36 @@ try {
   const resolved = await sync(operation(base, { action:'resolve', token:third.conflicts[0].token, choice:chosen }));
   assert.equal(resolved.planner.tasks[0].title, 'Phone');
   assert.equal(resolved.conflicts.length, 0);
+  const lateBase = resolved.planner;
+  const lateEdit = (title, minutes = null) => operation(
+    planner({ ...lateBase.tasks[0], title, minutes }), { base:lateBase });
+  const laptop = await sync(lateEdit('Laptop'));
+  await sync(lateEdit('Tablet'));
+  const late = await sync(operation(planner({ ...laptop.planner.tasks[0], title:'Desktop', minutes:15 }),
+    { base:laptop.planner }));
+  const lateConflict = late.conflicts[0];
+  assert.deepEqual(new Set(lateConflict.versions.map(item => item.title)), new Set(['Laptop','Tablet','Desktop']));
+  assert.ok(lateConflict.versions.every(item => item.minutes === 15));
+  await sync(operation(late.planner, { action:'resolve', token:lateConflict.token,
+    choice:lateConflict.versions.findIndex(item => item.title === 'Laptop') }));
+  const beforeSteps = await sync();
   const steps = ['one', 'two', 'three'].map(id => ({ id, title:id, completed:false }));
   const ordered = { ...task, id:'ordered', steps };
-  const withSteps = await sync(operation(planner(resolved.planner.tasks[0], ordered), { base:resolved.planner }));
+  const withSteps = await sync(operation(planner(beforeSteps.planner.tasks[0], ordered), { base:beforeSteps.planner }));
   const orderBase = withSteps.planner;
   const orderDraft = list => planner(orderBase.tasks[0], { ...ordered, steps:list });
-  await sync(operation(orderDraft([steps[1], steps[0], steps[2]]), { base:orderBase }));
+  const firstOrder = await sync(operation(orderDraft([steps[1], steps[0], steps[2]]), { base:orderBase }));
   await sync(operation(orderDraft([steps[0], steps[2], steps[1]]), { base:orderBase }));
   const renamed = await sync(operation(orderDraft([{ ...steps[0], title:'renamed' }, steps[1], steps[2]]), { base:orderBase }));
   const orderConflict = renamed.conflicts.find(conflict => conflict.itemId === 'ordered');
   assert.ok(orderConflict.versions.length >= 2);
   assert.ok(orderConflict.versions.every(version => version.steps.find(step => step.id === 'one').title === 'renamed'));
-  const cleared = await sync(operation(renamed.planner, { action:'resolve', token:orderConflict.token, choice:0 }));
+  const lateReorder = await sync(operation(orderDraft([steps[2], steps[1], steps[0]]), { base:firstOrder.planner }));
+  const reorderConflict = lateReorder.conflicts.find(conflict => conflict.itemId === 'ordered');
+  assert.deepEqual(new Set(reorderConflict.versions.map(version => version.steps.map(step => step.id).join(','))),
+    new Set(['two,one,three','one,three,two','three,two,one']));
+  assert.ok(reorderConflict.versions.every(version => version.steps.find(step => step.id === 'one').title === 'renamed'));
+  const cleared = await sync(operation(lateReorder.planner, { action:'resolve', token:reorderConflict.token, choice:0 }));
   await sync(operation(resolved.planner, { base:cleared.planner }));
   const otherEmail = 'another@example.com';
   const otherToken = await tokenFor({ ...claims, email:otherEmail });

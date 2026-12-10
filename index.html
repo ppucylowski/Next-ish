@@ -710,7 +710,7 @@
       const steps = task.steps || [];
       const review = suggestionReview?.taskId === task.id ? suggestionReview : null;
       return `<details class="steps" data-steps-panel="${id}" ${openSteps.has(task.id) ? 'open' : ''}>
-        <summary>Small steps (${steps.filter(step => step.completed).length}/${steps.length})</summary>
+        <summary data-step-summary="${id}">Small steps (${steps.filter(step => step.completed).length}/${steps.length})</summary>
         <ul>${steps.map((step, index) => `
           <li class="step-row" data-step-row="${escapeHTML(step.id)}">
             <label><input type="checkbox" data-step="${escapeHTML(step.id)}" data-parent="${id}" ${step.completed ? 'checked' : ''}><span>${escapeHTML(step.title)}</span></label>
@@ -724,7 +724,7 @@
         <form class="step-form" data-step-form="${id}" aria-label="Add step to ${escapeHTML(task.title)}">
           <label class="sr-only" for="step-input-${id}">New step</label>
           <input id="step-input-${id}" name="stepTitle" maxlength="200" required placeholder="Add a small step">
-          <button class="button" type="submit">Add step</button>
+          <button class="button" type="submit" data-add-step="${id}">Add step</button>
         </form>
         <div class="task-actions">
           <label>Template <select data-template="${id}" aria-label="Template for ${escapeHTML(task.title)}"><option value="general">General</option><option value="writing">Writing</option><option value="studying">Studying</option></select></label>
@@ -766,7 +766,7 @@
             Important
           </label>
           <div class="task-actions">
-            <button class="button" type="submit">${task ? 'Save changes' : 'Add task'}</button>
+            <button class="button" type="submit" data-task-submit="${task ? escapeHTML(task.id) : ''}">${task ? 'Save changes' : 'Add task'}</button>
             ${task ? `
               <button class="button button-secondary" type="button" data-cancel-edit>Cancel</button>
               <button class="button button-remove" type="button" data-remove-task>Delete task</button>` : ''}
@@ -1002,21 +1002,25 @@
     }
 
     function focusSelector(active) {
+      if (active.id) return '#' + CSS.escape(active.id);
       const attributes = [...active.attributes].filter(attribute =>
-        attribute.name === 'id' || attribute.name === 'name' || attribute.name === 'href'
-        || attribute.name === 'aria-label' || attribute.name.startsWith('data-'));
+        attribute.name === 'name' || attribute.name === 'href' || attribute.name.startsWith('data-'));
       return attributes.length ? active.tagName.toLowerCase() + attributes.map(attribute =>
         `[${attribute.name}="${CSS.escape(attribute.value)}"]`).join('') : '';
     }
 
     function renderPreservingFocus() {
       const active = document.activeElement;
-      const selector = main.contains(active) && active !== main ? focusSelector(active) : '';
+      const inside = main.contains(active) && active !== main;
+      const selector = inside ? focusSelector(active) : '';
+      const scopeId = inside ? active.parentElement.closest('[id]')?.id : null;
       render();
-      if (selector) {
-        const matches = main.querySelectorAll(selector);
-        if (matches.length === 1 && !matches[0].disabled) matches[0].focus({ preventScroll:true });
-      }
+      if (!inside) return;
+      const scope = scopeId ? document.getElementById(scopeId) : main;
+      const matches = selector ? scope?.querySelectorAll(selector) : null;
+      const target = matches?.length === 1 && !matches[0].disabled ? matches[0] : null;
+      target?.focus({ preventScroll:true });
+      if (document.activeElement !== target) main.focus({ preventScroll:true });
     }
 
     function render(moveFocus = false) {
