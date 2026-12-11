@@ -122,7 +122,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
     button, summary { cursor:pointer; } :focus-visible { outline:3px solid var(--accent); outline-offset:3px; }
     .skip { position:absolute; top:-100px; left:1rem; padding:.8rem; background:white; z-index:10; } .skip:focus { top:1rem; }
     main { width:100%; max-width:71rem; margin-inline:auto; padding:calc(1.25rem + env(safe-area-inset-top)) clamp(1rem,4vw,3.5rem) calc(5rem + env(safe-area-inset-bottom)); min-width:0; min-height:100dvh; }
-    main:focus { outline:none; }
+    main:focus-visible { outline-offset:-3px; }
     h1,h2,h3,p { margin:0; } h1 { font-family:"Rethink Sans",system-ui,sans-serif; font-weight:750; font-size:clamp(2rem,5vw,3.5rem); line-height:1.04; letter-spacing:0; } h2 { font-size:1.2rem; line-height:1.35; letter-spacing:-.015em; } h3 { font-size:1rem; } p { overflow-wrap:anywhere; }
     .header { padding-bottom:1rem; border-bottom:1px solid var(--line); }
     .date { color:var(--muted); margin-top:.45rem; font-variant-numeric:tabular-nums; }
@@ -198,6 +198,8 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
     #sync-status:not(:empty) { margin-top:.7rem; color:var(--muted); font-size:.875rem; }
     .commitments { display:grid; gap:.7rem; }
     .commitment-group { min-width:0; background:var(--paper); border:1px solid var(--line); border-radius:.875rem; padding:.8rem 1rem; }
+    .commitment-heading { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:0 .75rem; }
+    .commitment-heading a { display:inline-flex; align-items:center; min-height:2.75rem; font-size:.875rem; }
     .commitment-group .row { padding:.4rem 0; }
     .commitment-group li:last-child, .commitment-group .task-entry:last-child { border-bottom:0; }
     .commitment-group .encouragement { margin:.35rem 0 .2rem; }
@@ -897,7 +899,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
           <li class="step-row" data-step-row="${escapeHTML(step.id)}">${stepEdit?.taskId === task.id && stepEdit.stepId === step.id ? `
             <form class="step-form" data-step-edit-form="${id}" data-id="${escapeHTML(step.id)}">
               <label class="sr-only" for="step-edit-title">Step name</label>
-              <input id="step-edit-title" name="stepTitle" required maxlength="200" value="${escapeHTML(step.title)}">
+              <input id="step-edit-title" name="stepTitle" required maxlength="200" value="${escapeHTML(stepEdit.draft ?? step.title)}">
               <button class="button" type="submit">Save step</button>
               <button class="button button-secondary" type="button" data-cancel-step-edit data-parent="${id}" data-id="${escapeHTML(step.id)}">Cancel</button>
             </form>` : `
@@ -997,7 +999,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
       const nextStep = (task.steps || []).find(step => !step.completed);
       const alternatives = pending.filter(item => item.id !== task.id).slice(0, 3);
       return `<article class="next">
-        <h3>${nextStep ? escapeHTML(nextStep.title) : title}</h3>
+        <h3 id="next-action-title" tabindex="-1">${nextStep ? escapeHTML(nextStep.title) : title}</h3>
         ${nextStep ? `<p class="detail">From ${title}</p>` : ''}
         ${details ? `<p class="detail">${escapeHTML(details)}</p>` : ''}
         <div class="task-actions">
@@ -1028,15 +1030,20 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
     function todayContent(today) {
       const due = syncItems('tasks', tasks).filter(task => task.dueDate === today);
       const eventsToday = dayOccurrences(today);
+      const event = eventsToday[0];
       return `
         <section aria-labelledby="today-commitments">
           <div class="section-heading"><h2 id="today-commitments">Today’s commitments</h2><a href="#tasks">Add a task</a></div>
           <div class="commitments">
-            <div class="commitment-group"><h3>Due today</h3>${taskList(due, today)}</div>
-            <div class="commitment-group"><h3>Calendar events</h3>
-              ${eventsToday.length ? `<ul>${eventsToday.map(item => `<li class="row timed-row">
-                <span class="time">${occurrenceTime(item, today)}</span><span class="task-title">${escapeHTML(item.title)}</span>
-              </li>`).join('')}</ul>` : '<p class="encouragement">No events today.</p>'}
+            <div class="commitment-group">
+              <div class="commitment-heading"><h3>Due today</h3>${due.length > 1 ? `<a href="#tasks">${due.length - 1} more in Tasks</a>` : ''}</div>
+              ${taskList(due.slice(0, 1), today)}
+            </div>
+            <div class="commitment-group">
+              <div class="commitment-heading"><h3>Calendar events</h3>${eventsToday.length > 1 ? `<a href="#calendar" data-calendar-today>${eventsToday.length - 1} more in Calendar</a>` : ''}</div>
+              ${event ? `<ul><li class="row timed-row">
+                <span class="time">${occurrenceTime(event, today)}</span><span class="task-title">${escapeHTML(event.title)}</span>
+              </li></ul>` : '<p class="encouragement">No events today.</p>'}
             </div>
           </div>
         </section>
@@ -1326,8 +1333,6 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
         id:form.dataset.stepForm,
         title:form.elements.namedItem('stepTitle').value,
       }));
-      const editing = list.querySelector('[data-step-edit-form] input');
-      const editingForm = editing?.form;
       const selectedTemplates = [...list.querySelectorAll('[data-template]')].map(select => ({
         id:select.dataset.template, value:select.value,
       }));
@@ -1355,9 +1360,6 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
       list.querySelectorAll('[data-suggestion-options]').forEach(panel => {
         panel.open = openSuggestionOptions.has(panel.dataset.suggestionOptions);
       });
-      const updatedEditing = list.querySelector('[data-step-edit-form] input');
-      if (updatedEditing && editingForm?.dataset.stepEditForm === updatedEditing.form.dataset.stepEditForm
-        && editingForm.dataset.id === updatedEditing.form.dataset.id) updatedEditing.value = editing.value;
       const updatedReview = list.querySelector('[data-review]');
       if (reviewedItems && updatedReview && review.dataset.review === updatedReview.dataset.review
         && review.dataset.reviewSequence === updatedReview.dataset.reviewSequence) {
@@ -1399,7 +1401,10 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
     }
 
     main.addEventListener('input', event => {
-      if (event.target instanceof HTMLInputElement) event.target.setCustomValidity('');
+      const field = event.target;
+      if (!(field instanceof HTMLInputElement)) return;
+      field.setCustomValidity('');
+      if (field.id === 'step-edit-title' && stepEdit) stepEdit.draft = field.value;
     });
 
     main.addEventListener('invalid', event => {
@@ -1695,6 +1700,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 
     main.addEventListener('click', event => {
       if (!(event.target instanceof Element)) return;
+      if (event.target.closest('[data-calendar-today]')) calendarWeek = weekStart(localDay());
       const button = event.target.closest('button');
       if (!button) return;
       if (button.hasAttribute('data-toggle-choices')) {
@@ -1707,7 +1713,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
         todayChoice = button.dataset.todayChoice;
         choosingToday = false;
         render();
-        main.querySelector('.next [data-complete-step], .next [data-complete-next]')?.focus();
+        document.getElementById('next-action-title')?.focus();
       } else if (button.hasAttribute('data-complete-next')) {
         setTaskCompleted(button.dataset.completeNext, true);
       } else if (button.hasAttribute('data-complete-step')) {
@@ -1734,7 +1740,14 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
         const step = task.steps[index];
         const action = button.dataset.stepAction;
         if (action === 'edit') {
-          stepEdit = { taskId:task.id, stepId:step.id };
+          const editor = document.getElementById('step-edit-title');
+          if (editor && stepEdit?.draft != null) {
+            editor.closest('details').open = true;
+            (editor.disabled ? editor.form.querySelector('[data-cancel-step-edit]') : editor).focus();
+            announce('Save or cancel the current step edit first.');
+            return;
+          }
+          stepEdit = { taskId:task.id, stepId:step.id, draft:null };
           refreshTaskList();
           document.getElementById('step-edit-title')?.focus();
           return;
@@ -1831,6 +1844,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
     function disableConflictedControls() {
       if (!accountData?.conflicts?.length || accountData.paused) return;
       for (const control of main.querySelectorAll('button, input, select')) {
+        if (control.hasAttribute('data-cancel-step-edit')) continue;
         const { task, edit, parent, completeNext, eventEdit, template, suggestTemplate, suggestAi } = control.dataset;
         const form = control.closest('form');
         const taskId = task ?? edit ?? parent ?? completeNext ?? template ?? suggestTemplate ?? suggestAi
