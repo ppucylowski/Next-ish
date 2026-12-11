@@ -91,6 +91,11 @@ with sync_playwright() as playwright:
         capture.get_by_label('Task name').fill(title)
         capture.get_by_label('Due date').fill(today)
         capture.get_by_role('button', name='Add task', exact=True).click()
+    rental_task = page.locator('.task-entry').filter(has_text='Book rental car')
+    rental_task.get_by_text('Small steps', exact=False).click()
+    rental_step = 'Check which pickup locations are closest to the hotel'
+    rental_task.get_by_role('textbox', name='New step').fill(rental_step)
+    rental_task.get_by_role('button', name='Add step').click()
     navigation.get_by_role('link', name='Calendar').click()
     for hour, title in enumerate(('Team check-in', 'Return library books'), start=11):
         page.get_by_role('button', name='Add event').click()
@@ -102,8 +107,8 @@ with sync_playwright() as playwright:
     page.get_by_role('button', name='Next week').click()
     page.set_viewport_size({'width': 390, 'height': 667})
     navigation.get_by_role('link', name='Today').click()
-    action_button = page.get_by_role('button', name='Mark complete')
-    expect(action_button).to_be_visible()
+    action_button = page.get_by_role('button', name='Complete step')
+    expect(action_button).to_be_in_viewport(ratio=1)
     button = action_button.bounding_box()
     assert button['y'] + button['height'] <= navigation.bounding_box()['y'], 'Next action falls below the mobile navigation'
 
@@ -114,6 +119,32 @@ with sync_playwright() as playwright:
     navigation.get_by_role('link', name='Today').click()
     commitments.get_by_role('link', name='2 more in Calendar').click()
     expect(page.get_by_text('Return library books', exact=True)).to_be_visible()
+
+    long_event = (
+        'Lunch with Maya to go over the travel arrangements, confirm the train tickets, '
+        'and pick a place near the station that can accommodate everyone after the afternoon meeting'
+    )
+    page.get_by_role('button', name='Edit Lunch with Maya').click()
+    event_editor = page.get_by_role('form', name='Edit event')
+    event_editor.get_by_label('Event title').fill(long_event)
+    event_editor.get_by_role('button', name='Save event').click()
+    expect(page.get_by_text(long_event, exact=True)).to_be_visible()
+    navigation.get_by_role('link', name='Tasks').click()
+    long_task = (
+        'Book rental car with enough room for luggage, check the mileage limit and toll policy, '
+        'and confirm the after-hours pickup instructions for the day we arrive at the hotel'
+    )
+    page.get_by_role('button', name='Edit Book rental car').click()
+    task_editor = page.get_by_role('form', name='Edit task')
+    task_editor.get_by_label('Task name').fill(long_task)
+    task_editor.get_by_role('button', name='Save changes').click()
+    expect(page.get_by_text(long_task, exact=True)).to_be_visible()
+    page.set_viewport_size({'width': 390, 'height': 667})
+    navigation.get_by_role('link', name='Today').click()
+    step_heading = page.get_by_role('heading', name=rental_step)
+    expect(step_heading).to_be_in_viewport(ratio=1)
+    heading = step_heading.bounding_box()
+    assert heading['y'] + heading['height'] <= navigation.bounding_box()['y'], 'Next step falls below the mobile navigation'
     assert not errors, errors
     browser.close()
     print('PASS standalone capture, step editing, Today commitments, choice, and progress')

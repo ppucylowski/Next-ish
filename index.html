@@ -199,10 +199,11 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
     .commitments { display:grid; gap:.7rem; }
     .commitment-group { min-width:0; background:var(--paper); border:1px solid var(--line); border-radius:.875rem; padding:.8rem 1rem; }
     .commitment-heading { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:0 .75rem; }
-    .commitment-heading a { display:inline-flex; align-items:center; min-height:2.75rem; font-size:.875rem; }
+    .commitment-heading a { display:inline-flex; align-items:center; min-height:2.75rem; font-size:.875rem; font-variant-numeric:tabular-nums; }
     .commitment-group .row { padding:.4rem 0; }
     .commitment-group li:last-child, .commitment-group .task-entry:last-child { border-bottom:0; }
     .commitment-group .encouragement { margin:.35rem 0 .2rem; }
+    .commitment-group .task-title { display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; overflow:hidden; }
     .timed-row { display:grid; grid-template-columns:minmax(6rem,8rem) minmax(0,1fr); gap:.6rem; align-items:baseline; }
     .action-chooser { margin-top:.8rem; }
     .action-chooser[hidden] { display:none; }
@@ -256,7 +257,8 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
     }
     @media(max-width:41.99rem) {
       main > section { margin-top:1.2rem; }
-      .commitment-group { padding:.65rem .8rem; }
+      .today-commitments a { min-height:2rem; }
+      .commitment-group { padding:.5rem .8rem; }
       .commitment-group .row { padding:.25rem 0; }
       .daily-progress .section-heading { margin-bottom:0; }
       .calendar-day .timed-row { display:block; }
@@ -551,6 +553,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 
     function plannerFormInUse() {
       if (eventEditor || document.querySelector('#task-editor:not([hidden])')) return true;
+      if (stepEdit?.draft != null && document.getElementById('step-edit-title')) return true;
       if (currentRoute() === 'settings') return Boolean(document.querySelector('#restore-form input')?.files.length);
       return [...main.querySelectorAll('form input, form select, form textarea')].some(control => {
         if (control.type === 'checkbox') return control.checked !== control.defaultChecked;
@@ -1030,19 +1033,19 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
     function todayContent(today) {
       const due = syncItems('tasks', tasks).filter(task => task.dueDate === today);
       const eventsToday = dayOccurrences(today);
-      const event = eventsToday[0];
+      const firstOccurrence = eventsToday[0];
       return `
-        <section aria-labelledby="today-commitments">
+        <section class="today-commitments" aria-labelledby="today-commitments">
           <div class="section-heading"><h2 id="today-commitments">Today’s commitments</h2><a href="#tasks">Add a task</a></div>
           <div class="commitments">
             <div class="commitment-group">
-              <div class="commitment-heading"><h3>Due today</h3>${due.length > 1 ? `<a href="#tasks">${due.length - 1} more in Tasks</a>` : ''}</div>
+              <div class="commitment-heading"><h3>Due today</h3>${due.length ? `<a href="#tasks">${due.length > 1 ? `${due.length - 1} more in Tasks` : 'View in Tasks'}</a>` : ''}</div>
               ${taskList(due.slice(0, 1), today)}
             </div>
             <div class="commitment-group">
-              <div class="commitment-heading"><h3>Calendar events</h3>${eventsToday.length > 1 ? `<a href="#calendar" data-calendar-today>${eventsToday.length - 1} more in Calendar</a>` : ''}</div>
-              ${event ? `<ul><li class="row timed-row">
-                <span class="time">${occurrenceTime(event, today)}</span><span class="task-title">${escapeHTML(event.title)}</span>
+              <div class="commitment-heading"><h3>Calendar events</h3>${firstOccurrence ? `<a href="#calendar" data-calendar-today>${eventsToday.length > 1 ? `${eventsToday.length - 1} more in Calendar` : 'View in Calendar'}</a>` : ''}</div>
+              ${firstOccurrence ? `<ul><li class="row timed-row">
+                <span class="time">${occurrenceTime(firstOccurrence, today)}</span><span class="task-title">${escapeHTML(firstOccurrence.title)}</span>
               </li></ul>` : '<p class="encouragement">No events today.</p>'}
             </div>
           </div>
@@ -1378,7 +1381,8 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
     function closeStepEditor(taskId, stepId) {
       stepEdit = null;
       refreshTaskList();
-      main.querySelector(`[data-step-action="edit"][data-parent="${CSS.escape(taskId)}"][data-id="${CSS.escape(stepId)}"]`)?.focus();
+      const edit = main.querySelector(`[data-step-action="edit"][data-parent="${CSS.escape(taskId)}"][data-id="${CSS.escape(stepId)}"]:enabled`);
+      (edit ?? findTaskControl('data-step-summary', taskId))?.focus();
     }
 
     main.addEventListener('keydown', event => {
