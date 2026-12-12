@@ -29,6 +29,28 @@ profile. Download a JSON backup from Settings to keep a copy outside the
 browser. Restoring a backup replaces the current tasks and events after
 confirmation.
 
+## Architecture
+
+1. **Browser.** [`index.html`](index.html) renders the planner and saves tasks,
+   small steps, and events to `localStorage`. The planner works without an
+   account. On the Worker deployment, the [service worker](static/planner-offline.js)
+   caches the app shell so it can reopen offline after a connected visit.
+2. **Cloudflare Worker.** [`worker/index.mjs`](worker/index.mjs) serves the
+   public app shell and validates Cloudflare Access tokens for the sign-in,
+   sync, and AI suggestion endpoints. A signed-in browser keeps pending sync
+   operations locally so it can retry them after reconnecting.
+3. **Sync and storage.** The [Worker's sync handler](worker/planner.mjs)
+   compares the browser's last synced snapshot and its edited copy with the
+   current account snapshot in D1. It merges compatible edits and saves
+   incompatible versions for review. Revision checks prevent concurrent writes
+   from overwriting each other, and per-device receipts prevent retries from
+   applying an edit twice.
+
+Sync sends full snapshots. Requests are capped at 2 MiB, and stored account
+state, including conflict versions and retry receipts, is capped at 900 KiB.
+Larger planners or heavier traffic will need incremental changes and
+finer-grained storage. See the [sync specification](docs/backend-spec.md).
+
 ## Hosted planner accounts and sync
 
 The standalone planner opens without an account. To enable account sync on a
@@ -48,25 +70,29 @@ with the configured audience. Deploy the Worker after confirming the target.
 
 In Settings, select **Sign in with email**. After signing in, review the
 browser and account planners and confirm any transfer. On a new device, sign
-in while online so the planner can download and cache its shell. Test two
-devices by transferring existing data, editing offline, reconnecting, and
-resolving a conflict. Keep a downloadable backup during rollout. A real
-Cloudflare deployment and two-device email sign-in still require verification.
+in while online so the planner can download its data. Keep a downloadable
+backup during rollout.
 
-The first implementation stores an account-scoped planner snapshot, conflict
-versions, and per-device retry receipts together in D1. Conditional writes
-prevent concurrent devices from silently replacing each other. The sync
-protocol sends snapshots and caps each request at 2 MiB and stored account
-state at 900 KiB. Larger planners or heavier traffic will need incremental
-changes and finer-grained storage. Record changes and capacity findings in
-the backend specification issue.
+### Deployment checks
+
+During the December 2026 private rollout, the initial D1 migration was applied
+to the hosted database and the Worker was deployed. The owner completed these
+live checks.
+
+- Email-code sign-in through Cloudflare Access.
+- Existing tasks and events restored on the hosted planner.
+- Planner data synchronized to a second device and a sync conflict resolved.
+- Hosted AI suggestions improved for the task used to retest the updated prompt.
+
+A live test covering an offline edit, a page reload while still offline, and
+sync after reconnecting remains unverified.
 
 ## Optional AI suggestions
 
 The Worker requests suggestions from OpenAI only when you select **Suggest
 with AI**. It sends the task title, due date, and estimate, disables response
 storage, and allows five requests per email per UTC day. Offline templates
-remain available. For a later live AI rollout, set the server-side
+remain available. To enable AI suggestions on a deployment, set the server-side
 `OPENAI_API_KEY` and configure the agreed $5 monthly OpenAI project limit
 with hard enforcement. The default model is `gpt-6-luna`, configurable
 through `OPENAI_MODEL`. The selected model needs Responses API structured
