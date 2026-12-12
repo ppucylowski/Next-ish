@@ -3,41 +3,158 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#315f4d">
+  <meta name="theme-color" content="#f3f1f8">
   <meta name="description" content="Next-ish is a calm planner for tasks, schedules, and taking one small step at a time.">
   <title>Today · Next-ish</title>
   <style>
-    :root { color-scheme: light; --ink:#202d29; --muted:#63726b; --green:#315f4d; --pale:#e4eee7; --canvas:#f7f8f3; --line:#e4eae4; }
+    /* Rethink Sans is subset to the current English route titles to keep this standalone file small.
+Copyright 2022 The Rethink Sans Project Authors (https://github.com/hans-thiessen/Rethink-Sans)
+
+This Font Software is licensed under the SIL Open Font License, Version 1.1.
+This license is copied below, and is also available with a FAQ at:
+https://scripts.sil.org/OFL
+
+
+-----------------------------------------------------------
+SIL OPEN FONT LICENSE Version 1.1 - 26 February 2007
+-----------------------------------------------------------
+
+PREAMBLE
+The goals of the Open Font License (OFL) are to stimulate worldwide
+development of collaborative font projects, to support the font creation
+efforts of academic and linguistic communities, and to provide a free and
+open framework in which fonts may be shared and improved in partnership
+with others.
+
+The OFL allows the licensed fonts to be used, studied, modified and
+redistributed freely as long as they are not sold by themselves. The
+fonts, including any derivative works, can be bundled, embedded,
+redistributed and/or sold with any software provided that any reserved
+names are not used by derivative works. The fonts and derivatives,
+however, cannot be released under any other type of license. The
+requirement for fonts to remain under this license does not apply
+to any document created using the fonts or their derivatives.
+
+DEFINITIONS
+"Font Software" refers to the set of files released by the Copyright
+Holder(s) under this license and clearly marked as such. This may
+include source files, build scripts and documentation.
+
+"Reserved Font Name" refers to any names specified as such after the
+copyright statement(s).
+
+"Original Version" refers to the collection of Font Software components as
+distributed by the Copyright Holder(s).
+
+"Modified Version" refers to any derivative made by adding to, deleting,
+or substituting -- in part or in whole -- any of the components of the
+Original Version, by changing formats or by porting the Font Software to a
+new environment.
+
+"Author" refers to any designer, engineer, programmer, technical
+writer or other person who contributed to the Font Software.
+
+PERMISSION & CONDITIONS
+Permission is hereby granted, free of charge, to any person obtaining
+a copy of the Font Software, to use, study, copy, merge, embed, modify,
+redistribute, and sell modified and unmodified copies of the Font
+Software, subject to the following conditions:
+
+1) Neither the Font Software nor any of its individual components,
+in Original or Modified Versions, may be sold by itself.
+
+2) Original or Modified Versions of the Font Software may be bundled,
+redistributed and/or sold with any software, provided that each copy
+contains the above copyright notice and this license. These can be
+included either as stand-alone text files, human-readable headers or
+in the appropriate machine-readable metadata fields within text or
+binary files as long as those fields can be easily viewed by the user.
+
+3) No Modified Version of the Font Software may use the Reserved Font
+Name(s) unless explicit written permission is granted by the corresponding
+Copyright Holder. This restriction only applies to the primary font name as
+presented to the users.
+
+4) The name(s) of the Copyright Holder(s) or the Author(s) of the Font
+Software shall not be used to promote, endorse or advertise any
+Modified Version, except to acknowledge the contribution(s) of the
+Copyright Holder(s) and the Author(s) or with their explicit written
+permission.
+
+5) The Font Software, modified or unmodified, in part or in whole,
+must be distributed entirely under this license, and must not be
+distributed under any other license. The requirement for fonts to
+remain under this license does not apply to any document created
+using the Font Software.
+
+TERMINATION
+This license becomes null and void if any of the above conditions are
+not met.
+
+DISCLAIMER
+THE FONT SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND,
+EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO ANY WARRANTIES OF
+MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT
+OF COPYRIGHT, PATENT, TRADEMARK, OR OTHER RIGHT. IN NO EVENT SHALL THE
+COPYRIGHT HOLDER BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY,
+INCLUDING ANY GENERAL, SPECIAL, INDIRECT, INCIDENTAL, OR CONSEQUENTIAL
+DAMAGES, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
+FROM, OUT OF THE USE OR INABILITY TO USE THE FONT SOFTWARE OR FROM
+OTHER DEALINGS IN THE FONT SOFTWARE.
+    */
+    @font-face {
+      font-family:"Rethink Sans";
+      font-style:normal;
+      font-weight:750;
+      font-display:swap;
+      src:url("data:font/woff2;base64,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") format("woff2");
+    }
+    :root {
+      color-scheme:light;
+      --ink:#251f3a; --muted:#5b536c; --accent:#493878; --selection:#e8e0f5;
+      --canvas:#f3f1f8; --paper:#fff; --line:#ded8e8; --control:#91869f;
+      --action:#256358; --action-surface:#e4f0eb; --rail:#251f3a; --danger:#8b3028;
+    }
     * { box-sizing:border-box; }
     body { margin:0; background:var(--canvas); color:var(--ink); font-family:system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif; font-size:1rem; line-height:1.5; }
-    a { color:var(--green); text-underline-offset:.2em; }
+    a { color:var(--accent); text-underline-offset:.2em; }
     button,input,select { font:inherit; } button,a,input,select { -webkit-tap-highlight-color:transparent; }
-    button { cursor:pointer; } :focus-visible { outline:3px solid #b06c28; outline-offset:4px; }
+    button, summary { cursor:pointer; } :focus-visible { outline:3px solid var(--accent); outline-offset:3px; }
     .skip { position:absolute; top:-100px; left:1rem; padding:.8rem; background:white; z-index:10; } .skip:focus { top:1rem; }
-    main { width:100%; max-width:44rem; margin:auto; padding:calc(1.5rem + env(safe-area-inset-top)) 1.4rem 2rem; min-height:75vh; }
-    h1,h2,h3,p { margin:0; } h1 { font-size:1.85rem; line-height:1.2; letter-spacing:-.04em; margin:.5rem 0; } h2 { font-size:1.2rem; line-height:1.4; } h3 { font-size:1rem; } p { overflow-wrap:anywhere; }
-    .header { display:flex; align-items:flex-start; gap:.75rem; } .header-copy { flex:1; min-width:0; }
-    .brand { color:var(--green); font-size:1rem; font-weight:700; margin-bottom:1rem; }
-    .date { font-size:.8rem; font-weight:700; letter-spacing:.08em; color:var(--green); text-transform:uppercase; }
-    .subtitle,.detail { color:var(--muted); } .subtitle { margin-top:.35rem; } .detail { font-size:.9rem; margin-top:.2rem; }
-    .settings { display:grid; place-items:center; min-width:2.75rem; min-height:2.75rem; text-decoration:none; border-radius:50%; background:var(--pale); font-size:1.5rem; }
-    section { margin-top:1.8rem; } .section-heading { display:flex; flex-wrap:wrap; align-items:baseline; justify-content:space-between; gap:.5rem 1rem; margin-bottom:.8rem; }
-    .section-heading a { font-size:.9rem; font-weight:600; padding:.3rem 0; } .count { color:var(--muted); font-size:.9rem; }
-    .next { background:var(--green); color:white; border-radius:1.4rem; padding:1.4rem; } .next h3 { font-size:1.45rem; line-height:1.3; margin:.5rem 0; overflow-wrap:anywhere; } .next p { color:#e1ede5; }
-    .pill { display:inline-block; padding:.5rem .7rem; background:#477563; border-radius:.75rem; font-size:.85rem; margin-top:1rem; }
+    main { width:100%; max-width:71rem; margin-inline:auto; padding:calc(1.25rem + env(safe-area-inset-top)) clamp(1rem,4vw,3.5rem) calc(5rem + env(safe-area-inset-bottom)); min-width:0; min-height:100dvh; }
+    main:focus-visible { outline-offset:-3px; }
+    h1,h2,h3,p { margin:0; } h1 { font-family:"Rethink Sans",system-ui,sans-serif; font-weight:750; font-size:clamp(2rem,5vw,3.5rem); line-height:1.04; letter-spacing:0; } h2 { font-size:1.2rem; line-height:1.35; letter-spacing:-.015em; } h3 { font-size:1rem; } p { overflow-wrap:anywhere; }
+    .header { padding-bottom:1rem; border-bottom:1px solid var(--line); }
+    .date { color:var(--muted); margin-top:.45rem; font-variant-numeric:tabular-nums; }
+    .detail { color:var(--muted); display:block; font-size:.875rem; margin-top:.15rem; }
+    main > section { margin-top:1.6rem; } .section-heading { display:flex; flex-wrap:wrap; align-items:baseline; justify-content:space-between; gap:.25rem 1rem; margin-bottom:.65rem; }
+    .section-heading a { font-size:.9rem; font-weight:650; display:inline-flex; min-height:2.75rem; align-items:center; } .count { color:var(--muted); font-size:.9rem; }
+    .next { background:var(--action-surface); border-radius:.875rem; padding:clamp(1rem,3vw,1.5rem); }
+    .next h3 { font-size:clamp(1.25rem,3vw,1.8rem); line-height:1.2; letter-spacing:-.02em; margin:.2rem 0 .3rem; overflow-wrap:anywhere; }
+    .next .task-actions { margin-top:1rem; }
+    .next .button:not(.button-secondary) { background:var(--action); border-color:var(--action); }
     ul { list-style:none; margin:0; padding:0; } .row { display:flex; align-items:center; gap:.75rem; padding:1rem 0; border-bottom:1px solid var(--line); } .row-copy { flex:1; min-width:0; } .tag { font-size:.85rem; color:var(--muted); font-weight:700; }
-    .event-mark { width:.25rem; border-radius:.25rem; background:#8caa97; align-self:stretch; flex-shrink:0; } .work { background:#d5a46c; } .time { color:var(--green); font-size:.85rem; font-weight:700; margin-bottom:.2rem; }
-    .task-label { display:flex; align-items:center; gap:.75rem; flex:1; min-width:0; cursor:pointer; min-height:2.75rem; } input[type=checkbox] { flex-shrink:0; width:1.4rem; height:1.4rem; accent-color:var(--green); margin:0; } .task-title { display:block; font-weight:600; overflow-wrap:anywhere; } .task-label input:checked + span .task-title { text-decoration:line-through; color:var(--muted); }
-    progress { display:block; appearance:none; border:0; border-radius:1rem; overflow:hidden; background:#e3ece5; width:100%; height:.6rem; } progress::-webkit-progress-bar { background:#e3ece5; } progress::-webkit-progress-value { background:#6f9d7d; border-radius:1rem; } progress::-moz-progress-bar { background:#6f9d7d; border-radius:1rem; }
+    .time { color:var(--accent); font-size:.875rem; font-weight:650; font-variant-numeric:tabular-nums; }
+    .task-label { display:flex; align-items:center; gap:.65rem; flex:1; min-width:0; cursor:pointer; min-height:2.75rem; } input[type=checkbox] { flex-shrink:0; width:1.25rem; height:1.25rem; accent-color:var(--accent); margin:0; } .task-title { display:block; font-weight:650; overflow-wrap:anywhere; } .task-label input:checked + span .task-title { text-decoration:line-through; color:var(--muted); }
+    progress { display:block; appearance:none; border:0; border-radius:.375rem; overflow:hidden; background:var(--selection); color:var(--action); width:100%; max-width:36rem; height:.65rem; margin-top:.55rem; }
+    progress::-webkit-progress-bar { background:var(--selection); }
+    progress::-webkit-progress-value { background:var(--action); }
+    progress::-moz-progress-bar { background:var(--action); }
     .encouragement { color:var(--muted); font-size:.9rem; margin-top:.7rem; }
-    nav { position:sticky; bottom:0; background:#fff; border-top:1px solid var(--line); padding:.4rem .5rem calc(.4rem + env(safe-area-inset-bottom)); z-index:2; } .nav-inner { max-width:44rem; margin:auto; display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:.25rem; } nav a { display:flex; flex-direction:column; align-items:center; justify-content:center; text-decoration:none; padding:.45rem .15rem; min-height:3.4rem; color:var(--muted); border-radius:.7rem; font-size:.85rem; overflow-wrap:anywhere; text-align:center; } nav a[aria-current=page] { color:var(--green); background:var(--pale); font-weight:700; } .nav-icon { font-size:1.3rem; line-height:1.3; }
+    nav { position:fixed; inset:auto 0 0; background:var(--rail); color:var(--paper); padding:.4rem .5rem calc(.4rem + env(safe-area-inset-bottom)); z-index:2; }
+    html { scroll-padding-bottom:calc(4.5rem + env(safe-area-inset-bottom)); }
+    .nav-inner { display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:.15rem; }
+    nav a { display:flex; align-items:center; justify-content:center; text-decoration:none; padding:.35rem .15rem; min-height:3rem; color:#eee9fa; border-radius:.5rem; font-size:.8125rem; overflow-wrap:anywhere; text-align:center; }
+    nav a[aria-current=page] { color:var(--ink); background:var(--selection); font-weight:700; }
+    nav a:focus-visible { outline-color:#cbb6fb; outline-offset:1px; }
+    .brand { display:none; }
     .task-form {
       display:grid;
       gap:1rem;
       padding:1rem;
       border:1px solid var(--line);
-      border-radius:1rem;
-      background:#fff;
+      border-radius:.875rem;
+      background:var(--paper);
     }
     .task-fields { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,13rem),1fr)); gap:.8rem; }
     .task-form label { display:grid; gap:.3rem; min-width:0; font-weight:600; }
@@ -48,31 +165,74 @@
       min-width:0;
       min-height:2.75rem;
       padding:.55rem .7rem;
-      border:1px solid #84958b;
+      border:1px solid var(--control);
       border-radius:.6rem;
       background:#fff;
       color:var(--ink);
     }
+    .task-form input[type=file] { padding:.2rem; font-weight:400; }
+    input::file-selector-button { min-height:2.25rem; margin-inline-end:.55rem; padding:.2rem .6rem; font:inherit; font-weight:650; color:var(--accent); background:var(--selection); border:0; border-radius:.35rem; cursor:pointer; }
     .task-actions { display:flex; flex-wrap:wrap; gap:.5rem; }
-    .button { min-height:2.75rem; padding:.55rem .85rem; border:1px solid var(--green); border-radius:.7rem; background:var(--green); color:white; }
-    .button-secondary { background:transparent; color:var(--green); }
-    .button-remove { border-color:transparent; background:transparent; color:#8b3028; }
+    .button { min-height:2.75rem; padding:.5rem .85rem; border:1px solid var(--accent); border-radius:.55rem; background:var(--accent); color:var(--paper); font-weight:650; }
+    .button-secondary { background:transparent; color:var(--accent); }
+    .button-remove { border-color:transparent; background:transparent; color:var(--danger); }
+    .button:disabled { opacity:.55; cursor:default; }
+    @media (hover:hover) {
+      .button:hover:not(:disabled) { box-shadow:inset 0 0 0 2px currentColor; }
+      nav a:hover:not([aria-current]) { background:#3c324f; }
+    }
     .task-edit { flex-shrink:0; }
     .task-entry { border-bottom:1px solid var(--line); }
     .task-entry > .row { border-bottom:0; }
     .steps { padding:0 0 1rem 2.15rem; }
-    .steps summary { color:var(--green); cursor:pointer; padding:.5rem 0; font-weight:600; }
+    .steps summary { color:var(--accent); padding:.6rem 0; font-weight:650; }
     .step-row { display:flex; flex-wrap:wrap; align-items:center; gap:.5rem; padding:.55rem 0; }
     .step-row label { display:flex; flex:1 1 10rem; gap:.6rem; align-items:center; overflow-wrap:anywhere; }
     .step-row .button { padding:.35rem .6rem; }
     .step-form { display:flex; flex-wrap:wrap; gap:.5rem; margin:.75rem 0; }
-    .step-form input { flex:1 1 10rem; min-width:0; padding:.6rem; border:1px solid #84958b; border-radius:.6rem; }
+    .step-form input { flex:1 1 10rem; min-width:0; min-height:2.75rem; padding:.6rem; border:1px solid var(--control); border-radius:.55rem; }
     .suggestions { margin:.8rem 0; padding:1rem; background:white; border:1px solid var(--line); border-radius:.8rem; }
     .suggestions label { display:flex; gap:.5rem; align-items:center; margin:.5rem 0; }
     .suggestions input[type=text] { flex:1; min-width:0; padding:.5rem; }
-    .storage-warning { color:#8b3028; margin-top:1rem; }
-    .next .button { margin-top:1rem; display:block; background:#fff; color:var(--green); }
-    .daily-count { color:var(--green); font-weight:600; margin-top:.8rem; }
+    .storage-warning { color:var(--danger); margin-top:1rem; }
+    #sync-status:not(:empty) { margin-top:.7rem; color:var(--muted); font-size:.875rem; }
+    .commitments { display:grid; gap:.7rem; }
+    .commitment-group { min-width:0; background:var(--paper); border:1px solid var(--line); border-radius:.875rem; padding:.8rem 1rem; }
+    .commitment-heading { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:0 .75rem; }
+    .commitment-heading a { display:inline-flex; align-items:center; min-height:2.75rem; font-size:.875rem; font-variant-numeric:tabular-nums; }
+    .commitment-group .row { padding:.4rem 0; }
+    .commitment-group li:last-child, .commitment-group .task-entry:last-child { border-bottom:0; }
+    .commitment-group .encouragement { margin:.35rem 0 .2rem; }
+    .commitment-group .task-title { display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; overflow:hidden; }
+    .timed-row { display:grid; grid-template-columns:minmax(6rem,8rem) minmax(0,1fr); gap:.6rem; align-items:baseline; }
+    .action-chooser { margin-top:.8rem; }
+    .action-chooser[hidden] { display:none; }
+    .choice-list { margin:.35rem 0; }
+    .choice { display:block; text-align:start; width:100%; background:var(--paper); color:var(--ink); border:0; border-bottom:1px solid var(--line); padding:.6rem .75rem; min-height:2.75rem; overflow-wrap:anywhere; }
+    .choice:hover { background:var(--selection); }
+    .daily-progress { border-top:1px solid var(--line); padding-top:.55rem; }
+    .daily-counts { display:flex; flex-wrap:wrap; gap:.4rem 1.4rem; font-variant-numeric:tabular-nums; }
+    .daily-count { color:var(--muted); }
+    .daily-count strong { color:var(--action); font-size:1.25rem; }
+    .recent-progress { margin-top:1.5rem; }
+    .capture-row { display:flex; flex-wrap:wrap; align-items:end; gap:.5rem; }
+    .capture-row > label { flex:1 1 11rem; }
+    .task-options summary, .suggestion-options summary { color:var(--accent); min-height:2.75rem; padding:.55rem 0; font-weight:650; }
+    .task-options[open] > .task-fields, .suggestion-options[open] > .task-actions { margin-top:.4rem; }
+    .suggestion-options select { min-height:2.75rem; }
+    .week-toolbar { display:flex; flex-wrap:wrap; justify-content:space-between; gap:.55rem; margin-bottom:1rem; }
+    .calendar-day { display:grid; gap:.55rem; border-top:1px solid var(--line); padding:.65rem 0; }
+    .calendar-day[aria-current=date] > h3 { color:var(--accent); }
+    .calendar-day .row { padding:.35rem 0; }
+    .calendar-day .row:last-child { border-bottom:0; }
+    .calendar-day .encouragement { margin:0; }
+    .calendar-day strong { overflow-wrap:anywhere; }
+    .calendar-day .timed-row { grid-template-columns:minmax(6rem,9rem) minmax(0,1fr); }
+    .data-layout { display:grid; gap:1rem; }
+    #planner-account fieldset { min-width:0; margin:1rem 0; border:1px solid var(--line); border-radius:.875rem; padding:.8rem; overflow-wrap:anywhere; }
+    #planner-account fieldset p + p { margin-top:.5rem; }
+    ::selection { background:var(--selection); color:var(--ink); }
+    input { caret-color:var(--accent); }
     .task-form .important-field { display:flex; align-items:center; gap:.65rem; min-height:2.75rem; width:fit-content; cursor:pointer; }
     .completion-message {
       position:fixed;
@@ -84,26 +244,49 @@
       margin-inline:auto;
       padding:.7rem 1rem;
       border-radius:.8rem;
-      background:var(--green);
+      background:var(--action);
       color:#fff;
       box-shadow:0 .2rem .8rem #202d2930;
       overflow-wrap:anywhere;
       pointer-events:none;
     }
     .sr-only { position:absolute; width:1px; height:1px; padding:0; margin:-1px; overflow:hidden; clip:rect(0,0,0,0); white-space:nowrap; border:0; }
-    @media(min-width:48rem) { main { padding-top:3rem; } h1 { font-size:2.1rem; } .next { padding:1.7rem; } }
-    @media(max-width:23rem) { main { padding-inline:1rem; } }
+    @media(min-width:42rem) {
+      .commitments, .data-layout { grid-template-columns:repeat(2,minmax(0,1fr)); }
+      .calendar-day { grid-template-columns:10rem minmax(0,1fr); }
+    }
+    @media(max-width:41.99rem) {
+      main > section { margin-top:1.2rem; }
+      .today-commitments a { min-height:2rem; }
+      .commitment-group { padding:.5rem .8rem; }
+      .commitment-group .row { padding:.25rem 0; }
+      .daily-progress .section-heading { margin-bottom:0; }
+      .calendar-day .timed-row { display:block; }
+      .week-toolbar > .task-actions { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); flex:1 1 100%; }
+      .week-toolbar [data-week] { padding-inline:.2rem; }
+    }
+    @media(min-width:58rem) {
+      body { display:grid; grid-template-columns:12.5rem minmax(0,1fr); align-items:start; }
+      main { grid-column:2; grid-row:1; padding-block:2.8rem 3rem; min-height:100vh; }
+      nav { position:sticky; grid-column:1; grid-row:1; top:0; bottom:auto; min-height:100vh; padding:2.15rem .9rem; }
+      html { scroll-padding-bottom:1rem; }
+      .nav-inner { grid-template-columns:1fr; gap:.3rem; }
+      .brand { display:block; font-size:1.35rem; font-weight:750; letter-spacing:-.025em; margin:0 .65rem 1.8rem; }
+      nav a { justify-content:flex-start; padding:.4rem .75rem; font-size:.95rem; text-align:start; }
+      .completion-message { bottom:1.5rem; }
+    }
   </style>
 </head>
 <body>
   <a class="skip" href="#main">Skip to content</a>
-  <main id="main" tabindex="-1"></main>
-  <nav aria-label="Main navigation"><div class="nav-inner">
-    <a href="#today" data-route="today"><span class="nav-icon" aria-hidden="true">◉</span>Today</a>
-    <a href="#calendar" data-route="calendar"><span class="nav-icon" aria-hidden="true">▦</span>Calendar</a>
-    <a href="#tasks" data-route="tasks"><span class="nav-icon" aria-hidden="true">✓</span>Tasks</a>
-    <a href="#progress" data-route="progress"><span class="nav-icon" aria-hidden="true">◔</span>Progress</a>
+  <nav aria-label="Main navigation"><p class="brand">Next-ish</p><div class="nav-inner">
+    <a href="#today" data-route="today">Today</a>
+    <a href="#tasks" data-route="tasks">Tasks</a>
+    <a href="#calendar" data-route="calendar">Calendar</a>
+    <a href="#progress" data-route="progress">Progress</a>
+    <a href="#settings" data-route="settings">Settings</a>
   </div></nav>
+  <main id="main" tabindex="-1"></main>
   <p id="announcement" class="sr-only" role="status" aria-live="polite"></p>
   <noscript><p style="padding:1rem">Please enable JavaScript to use the planner.</p></noscript>
   <script>
@@ -118,7 +301,7 @@
     const legacyStorageKey = 'adhd-planner-completed-v1';
     const main = document.getElementById('main');
     const status = document.getElementById('announcement');
-    const titles = { today:'One thing at a time.', calendar:'Calendar', tasks:'Tasks', progress:'Your progress', settings:'Settings' };
+    const titles = { today:'Today', calendar:'Calendar', tasks:'Tasks', progress:'Progress', settings:'Settings' };
     const escapeHTML = value => String(value).replace(/[&<>"']/g, char => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
     let accountData = null;
     let tasks = [];
@@ -127,7 +310,10 @@
     let dayTimer;
     let calendarWeek = '';
     let eventEditor = null;
+    let todayChoice = null;
+    let choosingToday = false;
     let openSteps = new Set();
+    let stepEdit = null;
     let suggestionReview = null;
     let suggestionSequence = 0;
     const stepTemplates = {
@@ -367,6 +553,7 @@
 
     function plannerFormInUse() {
       if (eventEditor || document.querySelector('#task-editor:not([hidden])')) return true;
+      if (stepEdit?.draft != null && document.getElementById('step-edit-title')) return true;
       if (currentRoute() === 'settings') return Boolean(document.querySelector('#restore-form input')?.files.length);
       return [...main.querySelectorAll('form input, form select, form textarea')].some(control => {
         if (control.type === 'checkbox') return control.checked !== control.defaultChecked;
@@ -710,29 +897,38 @@
       const steps = task.steps || [];
       const review = suggestionReview?.taskId === task.id ? suggestionReview : null;
       return `<details class="steps" data-steps-panel="${id}" ${openSteps.has(task.id) ? 'open' : ''}>
-        <summary data-step-summary="${id}">Small steps (${steps.filter(step => step.completed).length}/${steps.length})</summary>
+        <summary data-step-summary="${id}">Small steps${steps.length ? ` · ${steps.filter(step => step.completed).length}/${steps.length}` : ' · Add a step'}</summary>
         <ul>${steps.map((step, index) => `
-          <li class="step-row" data-step-row="${escapeHTML(step.id)}">
+          <li class="step-row" data-step-row="${escapeHTML(step.id)}">${stepEdit?.taskId === task.id && stepEdit.stepId === step.id ? `
+            <form class="step-form" data-step-edit-form="${id}" data-id="${escapeHTML(step.id)}">
+              <label class="sr-only" for="step-edit-title">Step name</label>
+              <input id="step-edit-title" name="stepTitle" required maxlength="200" value="${escapeHTML(stepEdit.draft ?? step.title)}">
+              <button class="button" type="submit">Save step</button>
+              <button class="button button-secondary" type="button" data-cancel-step-edit data-parent="${id}" data-id="${escapeHTML(step.id)}">Cancel</button>
+            </form>` : `
             <label><input type="checkbox" data-step="${escapeHTML(step.id)}" data-parent="${id}" ${step.completed ? 'checked' : ''}><span>${escapeHTML(step.title)}</span></label>
             <div class="task-actions">
-              <button type="button" class="button button-secondary" data-step-action="up" data-parent="${id}" data-id="${escapeHTML(step.id)}" aria-label="Move ${escapeHTML(step.title)} up" ${index === 0 ? 'disabled' : ''}>↑</button>
-              <button type="button" class="button button-secondary" data-step-action="down" data-parent="${id}" data-id="${escapeHTML(step.id)}" aria-label="Move ${escapeHTML(step.title)} down" ${index === steps.length - 1 ? 'disabled' : ''}>↓</button>
+              <button type="button" class="button button-secondary" data-step-action="up" data-parent="${id}" data-id="${escapeHTML(step.id)}" aria-label="Move ${escapeHTML(step.title)} up" ${index === 0 ? 'disabled' : ''}>Up</button>
+              <button type="button" class="button button-secondary" data-step-action="down" data-parent="${id}" data-id="${escapeHTML(step.id)}" aria-label="Move ${escapeHTML(step.title)} down" ${index === steps.length - 1 ? 'disabled' : ''}>Down</button>
               <button type="button" class="button button-secondary" data-step-action="edit" data-parent="${id}" data-id="${escapeHTML(step.id)}" aria-label="Edit ${escapeHTML(step.title)}">Edit</button>
               <button type="button" class="button button-remove" data-step-action="delete" data-parent="${id}" data-id="${escapeHTML(step.id)}" aria-label="Delete ${escapeHTML(step.title)}">Delete</button>
-            </div>
+            </div>`}
           </li>`).join('')}</ul>
         <form class="step-form" data-step-form="${id}" aria-label="Add step to ${escapeHTML(task.title)}">
           <label class="sr-only" for="step-input-${id}">New step</label>
           <input id="step-input-${id}" name="stepTitle" maxlength="200" required placeholder="Add a small step">
           <button class="button" type="submit" data-add-step="${id}">Add step</button>
         </form>
-        <div class="task-actions">
-          <label>Template <select data-template="${id}" aria-label="Template for ${escapeHTML(task.title)}"><option value="general">General</option><option value="writing">Writing</option><option value="studying">Studying</option></select></label>
-          <button type="button" class="button button-secondary" data-suggest-template="${id}">Suggest steps</button>
-          <button type="button" class="button button-secondary" data-suggest-ai="${id}">Suggest with AI</button>
-        </div>
-        <p class="encouragement">AI suggestions send this task's title, due date, and estimate to OpenAI.</p>
-        <p id="suggestion-status-${id}" class="encouragement" role="status"></p>
+        <details class="suggestion-options" data-suggestion-options="${id}">
+          <summary>Get help breaking it down</summary>
+          <div class="task-actions">
+            <label>Template <select data-template="${id}" aria-label="Template for ${escapeHTML(task.title)}"><option value="general">General</option><option value="writing">Writing</option><option value="studying">Studying</option></select></label>
+            <button type="button" class="button button-secondary" data-suggest-template="${id}">Suggest steps</button>
+            <button type="button" class="button button-secondary" data-suggest-ai="${id}">Suggest with AI</button>
+          </div>
+          <p class="encouragement">AI suggestions send this task's title, due date, and estimate to OpenAI.</p>
+          <p id="suggestion-status-${id}" class="encouragement" role="status"></p>
+        </details>
         ${review ? `<form class="suggestions" data-review="${id}" data-review-sequence="${review.sequence}" aria-label="Review suggested steps">
           <p>Choose and edit steps to add.</p>
           ${review.items.map((item, index) => `<label><input type="checkbox" name="include" value="${index}" checked aria-label="Include suggestion ${index + 1}"><input type="text" name="suggestion-${index}" value="${escapeHTML(item)}" maxlength="200" aria-label="Suggestion ${index + 1}"></label>`).join('')}
@@ -748,75 +944,117 @@
     }
 
     function taskForm(task) {
+      const submit = `<button class="button" type="submit" data-task-submit="${task ? escapeHTML(task.id) : ''}">${task ? 'Save changes' : 'Add task'}</button>`;
+      const options = `
+        <div class="task-fields">
+          <label>Due date<input name="dueDate" type="date" min="0001-01-01" max="9999-12-31" value="${escapeHTML(task?.dueDate ?? '')}"></label>
+          <label>Estimate in minutes<input name="minutes" type="number" min="1" step="1" inputmode="numeric" value="${task?.minutes ?? ''}"></label>
+        </div>
+        <label class="important-field"><input name="important" type="checkbox" ${task?.important ? 'checked' : ''}>Important</label>`;
       return `
         <form class="task-form" ${task ? `data-editing="${escapeHTML(task.id)}"` : ''} aria-label="${task ? 'Edit task' : 'Add a task'}">
-          <label>Task name
-            <input name="title" type="text" required maxlength="200" value="${escapeHTML(task?.title ?? '')}">
-          </label>
-          <div class="task-fields">
-            <label><span>Due date <span class="optional">(optional)</span></span>
-              <input name="dueDate" type="date" min="0001-01-01" max="9999-12-31" value="${escapeHTML(task?.dueDate ?? '')}">
-            </label>
-            <label><span>Estimate in minutes <span class="optional">(optional)</span></span>
-              <input name="minutes" type="number" min="1" step="1" inputmode="numeric" value="${task?.minutes ?? ''}">
-            </label>
+          <div class="capture-row">
+            <label>Task name<input name="title" type="text" required maxlength="200" value="${escapeHTML(task?.title ?? '')}"></label>
+            ${task ? '' : submit}
           </div>
-          <label class="important-field">
-            <input name="important" type="checkbox" ${task?.important ? 'checked' : ''}>
-            Important
-          </label>
-          <div class="task-actions">
-            <button class="button" type="submit" data-task-submit="${task ? escapeHTML(task.id) : ''}">${task ? 'Save changes' : 'Add task'}</button>
-            ${task ? `
+          ${task ? `${options}<div class="task-actions">${submit}
               <button class="button button-secondary" type="button" data-cancel-edit>Cancel</button>
-              <button class="button button-remove" type="button" data-remove-task>Delete task</button>` : ''}
-          </div>
+              <button class="button button-remove" type="button" data-remove-task>Delete task</button></div>`
+            : `<details class="task-options" id="capture-options"><summary>Due date, estimate, or priority</summary>${options}</details>`}
         </form>`;
     }
 
     function progressSummary() {
-      if (!tasks.length) {
-        return '<h2>Your progress</h2><p class="encouragement">Complete a task to start seeing your progress.</p>';
-      }
+      if (!tasks.length) return '<h2>Nothing finished yet</h2><p class="encouragement">Your completed tasks and small steps will appear here.</p><p><a href="#tasks">Add a task</a></p>';
       const completed = tasks.filter(task => task.completed).length;
-      return `<div class="section-heading"><h2>Your progress</h2><span class="count">${completed} of ${tasks.length} tasks</span></div><progress aria-label="Tasks completed" max="${tasks.length}" value="${completed}">${completed} of ${tasks.length}</progress><p class="encouragement">Every little step counts.</p>`;
+      const recent = tasks.filter(task => task.completed && task.completedOn)
+        .sort((a, b) => b.completedOn.localeCompare(a.completedOn)).slice(0, 8);
+      const format = new Intl.DateTimeFormat(undefined, { weekday:'short', month:'short', day:'numeric' });
+      return `<h2>All tasks</h2><p class="count">${completed} of ${tasks.length} finished</p>
+        <progress aria-label="Tasks completed" max="${tasks.length}" value="${completed}">${completed} of ${tasks.length}</progress>
+        ${recent.length ? `<section class="recent-progress"><h2>Recently finished</h2><ul>${recent.map(task => `<li class="row timed-row">
+          <time class="time" datetime="${task.completedOn}">${format.format(new Date(task.completedOn + 'T12:00:00'))}</time>
+          <span class="task-title">${escapeHTML(task.title)}</span></li>`).join('')}</ul></section>` : ''}`;
     }
 
-    function nextAction(today) {
-      const pending = syncItems('tasks', tasks).filter(task => !task.completed);
-      const task = pending.sort((a, b) => {
+    function pendingToday() {
+      return syncItems('tasks', tasks).filter(task => !task.completed && !conflictFor('tasks', task.id)).sort((a, b) => {
         const importance = Number(!a.important) - Number(!b.important);
         const hasDueDate = Number(!a.dueDate) - Number(!b.dueDate);
         return importance || hasDueDate || a.dueDate.localeCompare(b.dueDate);
-      })[0];
+      });
+    }
+
+    function nextAction(today) {
+      const pending = pendingToday();
+      const chosen = pending.find(item => item.id === todayChoice);
+      if (!chosen) todayChoice = null;
+      const task = chosen ?? pending[0];
       if (!task) {
-        const message = tasks.length ? 'You’ve finished everything on your list.' : 'Add a task when you’re ready to get started.';
-        return `<article class="next"><p>${message}</p></article>`;
+        const needsReview = syncItems('tasks', tasks).some(item => !item.completed);
+        const message = needsReview ? 'Review sync conflicts to continue with those tasks.'
+          : tasks.length ? 'You’ve finished everything on your list.' : 'Add a task when you’re ready to get started.';
+        const link = needsReview ? '<a href="#settings">Review conflicts</a>' : !tasks.length ? '<a href="#tasks">Add a task</a>' : '';
+        return `<article class="next"><p>${message}</p>${link}</article>`;
       }
       const details = taskDetails(task, today);
+      const title = escapeHTML(task.title);
       const nextStep = (task.steps || []).find(step => !step.completed);
+      const alternatives = pending.filter(item => item.id !== task.id).slice(0, 3);
       return `<article class="next">
-        <h3>${escapeHTML(task.title)}</h3>
-        ${details ? `<div class="pill">${escapeHTML(details)}</div>` : ''}
-        ${nextStep ? `<p>Next step: ${escapeHTML(nextStep.title)}</p><button class="button" type="button" data-complete-step="${escapeHTML(nextStep.id)}" data-parent="${escapeHTML(task.id)}">Complete step</button>` : `<button class="button" type="button" data-complete-next="${escapeHTML(task.id)}">Mark complete</button>`}
+        <h3 id="next-action-title" tabindex="-1">${nextStep ? escapeHTML(nextStep.title) : title}</h3>
+        ${nextStep ? `<p class="detail">From ${title}</p>` : ''}
+        ${details ? `<p class="detail">${escapeHTML(details)}</p>` : ''}
+        <div class="task-actions">
+          ${nextStep ? `<button class="button" type="button" data-complete-step="${escapeHTML(nextStep.id)}" data-parent="${escapeHTML(task.id)}">Complete step</button>` : `<button class="button" type="button" data-complete-next="${escapeHTML(task.id)}">Mark complete</button>`}
+          ${alternatives.length ? `<button class="button button-secondary" type="button" data-toggle-choices aria-controls="action-chooser" aria-expanded="${choosingToday}">Choose another</button>` : ''}
+        </div>
+        ${alternatives.length ? `<div class="action-chooser" id="action-chooser" ${choosingToday ? '' : 'hidden'}>
+          <ul class="choice-list">${alternatives.map(item => `<li><button class="choice" type="button" data-today-choice="${escapeHTML(item.id)}">
+            <span class="task-title">${escapeHTML(item.title)}</span><span class="detail">${escapeHTML(taskDetails(item, today) || 'No due date or estimate')}</span>
+          </button></li>`).join('')}</ul>
+          ${pending.length > 4 ? '<a href="#tasks">See all tasks</a>' : ''}
+        </div>` : ''}
       </article>`;
     }
 
-    function todayContent(today) {
+    function dailyProgress(today, link = false) {
       const finished = tasks.filter(task => task.completedOn === today).length;
       const finishedSteps = tasks.flatMap(task => task.steps || []).filter(step => step.completedOn === today).length;
+      return `<section class="daily-progress" aria-labelledby="daily-progress-heading">
+        <div class="section-heading"><h2 id="daily-progress-heading">Finished today</h2>${link ? '<a href="#progress">View progress</a>' : ''}</div>
+        <ul class="daily-counts">
+          <li class="daily-count"><strong>${finished}</strong> ${finished === 1 ? 'task' : 'tasks'}</li>
+          <li class="daily-count"><strong>${finishedSteps}</strong> small ${finishedSteps === 1 ? 'step' : 'steps'}</li>
+        </ul>
+      </section>`;
+    }
+
+    function todayContent(today) {
       const due = syncItems('tasks', tasks).filter(task => task.dueDate === today);
+      const eventsToday = dayOccurrences(today);
+      const firstOccurrence = eventsToday[0];
       return `
-        <section aria-labelledby="next-step-heading">
-          <div class="section-heading"><h2 id="next-step-heading" tabindex="-1">Your next step</h2><a href="#tasks">Add a task</a></div>
-          ${nextAction(today)}
-          <p class="daily-count">${finished} ${finished === 1 ? 'task' : 'tasks'} finished today</p>
-          <p class="daily-count">${finishedSteps} ${finishedSteps === 1 ? 'step' : 'steps'} finished today</p>
+        <section class="today-commitments" aria-labelledby="today-commitments">
+          <div class="section-heading"><h2 id="today-commitments">Today’s commitments</h2><a href="#tasks">Add a task</a></div>
+          <div class="commitments">
+            <div class="commitment-group">
+              <div class="commitment-heading"><h3>Due today</h3>${due.length ? `<a href="#tasks">${due.length > 1 ? `${due.length - 1} more in Tasks` : 'View in Tasks'}</a>` : ''}</div>
+              ${taskList(due.slice(0, 1), today)}
+            </div>
+            <div class="commitment-group">
+              <div class="commitment-heading"><h3>Calendar events</h3>${firstOccurrence ? `<a href="#calendar" data-calendar-today>${eventsToday.length > 1 ? `${eventsToday.length - 1} more in Calendar` : 'View in Calendar'}</a>` : ''}</div>
+              ${firstOccurrence ? `<ul><li class="row timed-row">
+                <span class="time">${occurrenceTime(firstOccurrence, today)}</span><span class="task-title">${escapeHTML(firstOccurrence.title)}</span>
+              </li></ul>` : '<p class="encouragement">No events today.</p>'}
+            </div>
+          </div>
         </section>
-        <section aria-labelledby="due-today-heading">
-          <div class="section-heading"><h2 id="due-today-heading">Due Today</h2><a href="#tasks">All tasks</a></div>
-          ${taskList(due, today)}
-        </section>`;
+        <section aria-labelledby="next-step-heading">
+          <div class="section-heading"><h2 id="next-step-heading" tabindex="-1">Your next action</h2></div>
+          ${nextAction(today)}
+        </section>
+        ${dailyProgress(today, true)}`;
     }
 
     function shiftDay(day, amount) {
@@ -964,6 +1202,25 @@
       </form>`;
     }
 
+    function dayOccurrences(day) {
+      return syncItems('events', events).flatMap(event => occurrencesBetween(event, day, shiftDay(day, 1)))
+        .sort((a, b) => a.start.localeCompare(b.start));
+    }
+
+    function occurrenceTime(item, day) {
+      const formatter = new Intl.DateTimeFormat(undefined, { hour:'numeric', minute:'2-digit' });
+      const time = value => formatter.format(new Date(`2000-01-01T${value.slice(11)}:00`));
+      const starts = item.start.slice(0, 10) === day;
+      const ends = item.end.slice(0, 10) === day;
+      if (!starts && !ends) return 'Continues all day';
+      if (!starts) return `Until ${time(item.end)}`;
+      if (!ends) return `From ${time(item.start)}`;
+      if (formatter.formatRange) {
+        return formatter.formatRange(new Date(`2000-01-01T${item.start.slice(11)}:00`), new Date(`2000-01-01T${item.end.slice(11)}:00`));
+      }
+      return `${time(item.start)} – ${time(item.end)}`;
+    }
+
     function calendarContent() {
       const monday = calendarWeek || weekStart(localDay());
       const days = Array.from({ length:7 }, (_, index) => shiftDay(monday, index));
@@ -971,32 +1228,29 @@
       return `
         <section aria-labelledby="calendar-heading">
           <div class="section-heading"><h2 id="calendar-heading" tabindex="-1">Week of ${heading.format(new Date(`${monday}T12:00:00`))}</h2></div>
-          <div class="task-actions">
-            <button class="button button-secondary" type="button" data-week="-7">Previous week</button>
-            <button class="button button-secondary" type="button" data-week="0">This week</button>
-            <button class="button button-secondary" type="button" data-week="7">Next week</button>
+          <div class="week-toolbar">
+            <div class="task-actions">
+              <button class="button button-secondary" type="button" data-week="-7" aria-label="Previous week">Previous</button>
+              <button class="button button-secondary" type="button" data-week="0">This week</button>
+              <button class="button button-secondary" type="button" data-week="7" aria-label="Next week">Next</button>
+            </div>
             <button class="button" type="button" data-add-event>Add event</button>
           </div>
           ${eventEditor ? eventForm() : ''}
           <div id="calendar-days">${days.map(day => {
             const label = new Intl.DateTimeFormat(undefined, { weekday:'long', month:'short', day:'numeric' }).format(new Date(`${day}T12:00:00`));
             const due = syncItems('tasks', tasks).filter(task => task.dueDate === day);
-            const items = syncItems('events', events).flatMap(event => occurrencesBetween(event, day, shiftDay(day, 1))).sort((a, b) => a.start.localeCompare(b.start));
-            const timeFormat = new Intl.DateTimeFormat(undefined, { hour:'numeric', minute:'2-digit' });
-            const time = value => timeFormat.format(new Date(`2000-01-01T${value.slice(11)}:00`));
+            const items = dayOccurrences(day);
             const entries = items.map(item => {
-              const startsToday = item.start.slice(0, 10) === day;
-              const endsToday = item.end.slice(0, 10) === day;
-              const label = `${startsToday ? time(item.start) : 'Continues'} – ${endsToday ? time(item.end) : 'Continues'}`;
               const id = escapeHTML(item.id);
               const conflicts = events.flatMap(other => occurrencesBetween(other, day, shiftDay(day, 1)))
                 .filter(candidate => (candidate.id !== item.id || candidate.key !== item.key) && overlap(item, candidate));
               const conflictNames = [...new Set(conflicts.map(candidate => candidate.title))];
-              return `<li class="row"><div class="row-copy"><p class="time">${label}</p><strong>${escapeHTML(item.title)}</strong>${conflictNames.length ? `<p class="storage-warning">Overlaps ${escapeHTML(conflictNames.join(', '))}</p>` : ''}</div>
+              return `<li class="row"><div class="row-copy timed-row"><p class="time">${occurrenceTime(item, day)}</p><div><strong>${escapeHTML(item.title)}</strong>${conflictNames.length ? `<p class="storage-warning">Overlaps ${escapeHTML(conflictNames.join(', '))}</p>` : ''}</div></div>
                 <button type="button" class="button button-secondary" data-event-edit="${id}" data-occurrence="${item.key}" aria-label="Edit ${escapeHTML(item.title)}">Edit</button></li>`;
             });
             entries.push(...due.map(task => `<li class="row"><span class="row-copy">${escapeHTML(task.title)}</span><span class="tag">${task.completed ? 'DONE' : 'DUE'}</span></li>`));
-            return `<section><h3>${label}</h3>${entries.length ? `<ul>${entries.join('')}</ul>` : '<p class="encouragement">Nothing scheduled.</p>'}</section>`;
+            return `<section class="calendar-day" ${day === localDay() ? 'aria-current="date"' : ''}><h3>${label}${day === localDay() ? ' · Today' : ''}</h3>${entries.length ? `<ul>${entries.join('')}</ul>` : '<p class="encouragement">Nothing scheduled.</p>'}</section>`;
           }).join('')}</div>
         </section>`;
     }
@@ -1034,7 +1288,7 @@
         dayTimer = setTimeout(render, nextMidnight - now);
       }
       const date = new Intl.DateTimeFormat(undefined, { weekday:'long', month:'long', day:'numeric' }).format(now);
-      const header = `<p class="brand">Next-ish</p><header class="header"><div class="header-copy"><p class="date">${date}</p><h1>${titles[route]}</h1><p class="subtitle">${route === 'today' ? 'Let’s make today feel a little lighter.' : 'A little structure. More room to breathe.'}</p></div>${route !== 'settings' ? '<a class="settings" href="#settings" aria-label="Settings">⚙</a>' : ''}</header>`;
+      const header = `<header class="header"><h1>${titles[route]}</h1>${route === 'today' || route === 'progress' ? `<p class="date">${date}</p>` : ''}</header>`;
       let content = '';
       if (route === 'today') content = todayContent(today);
       if (route === 'calendar') content = calendarContent();
@@ -1050,8 +1304,18 @@
           <div class="section-heading"><h2>Saved tasks</h2></div>
           <div id="task-list">${taskList(syncItems('tasks', tasks), today, true)}</div>
         </section>`;
-      if (route === 'progress') content = `<section aria-label="Progress summary">${progressSummary()}</section>`;
-      if (route === 'settings') content = `<section><h2>Planner data</h2><p class="encouragement">Tasks and events are saved in this browser on this device.</p><div class="task-actions"><button type="button" class="button" data-export>Download backup</button></div><form id="restore-form" class="task-form"><label>Restore backup<input type="file" name="backup" accept=".json,application/json" required></label><button type="submit" class="button button-secondary">Review backup</button><p id="restore-status" role="status"></p></form></section>`;
+      if (route === 'progress') content = `${dailyProgress(today)}<section aria-label="Progress summary">${progressSummary()}</section>`;
+      if (route === 'settings') content = `<section aria-labelledby="planner-data-heading">
+        <div class="section-heading"><h2 id="planner-data-heading">Planner data</h2></div>
+        <div class="data-layout">
+          <div class="task-form"><div><h3>Download a copy</h3><p class="encouragement">Save the tasks and events on this device as a backup.</p></div>
+            <div><button type="button" class="button" data-export>Download backup</button></div>
+          </div>
+          <form id="restore-form" class="task-form"><label>Restore backup<input type="file" name="backup" accept=".json,application/json" required></label>
+            <div><button type="submit" class="button button-secondary">Review backup</button></div><p id="restore-status" role="status"></p>
+          </form>
+        </div>
+      </section>`;
       const warning = `<p id="storage-warning" class="storage-warning" role="status" ${plannerData.available ? 'hidden' : ''}>Changes could not be saved. Browser storage may be unavailable or changed in another tab. Download a backup before reloading.</p>`;
       if (route === 'settings' && accountEnabled) content += `<section id="planner-account">${accountContent()}</section>`;
       main.innerHTML = header + warning + `<p id="sync-status" role="status">${escapeHTML(syncStatus())}</p>` + content;
@@ -1075,6 +1339,8 @@
       const selectedTemplates = [...list.querySelectorAll('[data-template]')].map(select => ({
         id:select.dataset.template, value:select.value,
       }));
+      const openSuggestionOptions = new Set([...list.querySelectorAll('[data-suggestion-options][open]')]
+        .map(panel => panel.dataset.suggestionOptions));
       const review = list.querySelector('[data-review]');
       const reviewedItems = review ? [...review.querySelectorAll('[name="include"]')].map(input => ({
         checked:input.checked,
@@ -1094,6 +1360,9 @@
         const select = list.querySelector(`[data-template="${CSS.escape(selected.id)}"]`);
         if (select) select.value = selected.value;
       });
+      list.querySelectorAll('[data-suggestion-options]').forEach(panel => {
+        panel.open = openSuggestionOptions.has(panel.dataset.suggestionOptions);
+      });
       const updatedReview = list.querySelector('[data-review]');
       if (reviewedItems && updatedReview && review.dataset.review === updatedReview.dataset.review
         && review.dataset.reviewSequence === updatedReview.dataset.reviewSequence) {
@@ -1109,6 +1378,23 @@
       return main.querySelector(`[${attribute}="${CSS.escape(id)}"]`);
     }
 
+    function closeStepEditor(taskId, stepId) {
+      stepEdit = null;
+      refreshTaskList();
+      const edit = main.querySelector(`[data-step-action="edit"][data-parent="${CSS.escape(taskId)}"][data-id="${CSS.escape(stepId)}"]:enabled`);
+      (edit ?? findTaskControl('data-step-summary', taskId))?.focus();
+    }
+
+    main.addEventListener('keydown', event => {
+      if (event.key === 'Escape' && choosingToday && event.target instanceof Element
+        && event.target.closest('.next')) {
+        event.preventDefault();
+        const toggle = main.querySelector('[data-toggle-choices]');
+        toggle?.click();
+        toggle?.focus();
+      }
+    });
+
     function closeEditor(id) {
       const editor = document.getElementById('task-editor');
       const composer = document.getElementById('task-composer');
@@ -1119,8 +1405,16 @@
     }
 
     main.addEventListener('input', event => {
-      if (event.target instanceof HTMLInputElement) event.target.setCustomValidity('');
+      const field = event.target;
+      if (!(field instanceof HTMLInputElement)) return;
+      field.setCustomValidity('');
+      if (field.id === 'step-edit-title' && stepEdit) stepEdit.draft = field.value;
     });
+
+    main.addEventListener('invalid', event => {
+      const options = event.target.closest('.task-options');
+      if (options) options.open = true;
+    }, true);
 
     main.addEventListener('toggle', event => {
       const panel = event.target;
@@ -1146,6 +1440,26 @@
 
     main.addEventListener('submit', event => {
       const form = event.target;
+      if (form instanceof HTMLFormElement && form.dataset.stepEditForm) {
+        event.preventDefault();
+        const taskId = form.dataset.stepEditForm;
+        const stepId = form.dataset.id;
+        const task = tasks.find(item => item.id === taskId);
+        const step = task?.steps?.find(item => item.id === stepId);
+        const field = form.elements.namedItem('stepTitle');
+        const title = field.value.trim();
+        if (!step || conflictFor('tasks', taskId)) return;
+        if (!title) {
+          field.setCustomValidity('Enter a step name.');
+          field.reportValidity();
+          return;
+        }
+        step.title = title;
+        saveTasks();
+        closeStepEditor(taskId, stepId);
+        announce('Step updated.');
+        return;
+      }
       if (form instanceof HTMLFormElement && form.dataset.stepForm) {
         event.preventDefault();
         const task = tasks.find(item => item.id === form.dataset.stepForm);
@@ -1390,9 +1704,21 @@
 
     main.addEventListener('click', event => {
       if (!(event.target instanceof Element)) return;
+      if (event.target.closest('[data-calendar-today]')) calendarWeek = weekStart(localDay());
       const button = event.target.closest('button');
       if (!button) return;
-      if (button.hasAttribute('data-complete-next')) {
+      if (button.hasAttribute('data-toggle-choices')) {
+        choosingToday = !choosingToday;
+        const chooser = document.getElementById('action-chooser');
+        chooser.hidden = !choosingToday;
+        button.setAttribute('aria-expanded', String(choosingToday));
+        if (choosingToday) chooser.querySelector('button').focus();
+      } else if (button.hasAttribute('data-today-choice')) {
+        todayChoice = button.dataset.todayChoice;
+        choosingToday = false;
+        render();
+        document.getElementById('next-action-title')?.focus();
+      } else if (button.hasAttribute('data-complete-next')) {
         setTaskCompleted(button.dataset.completeNext, true);
       } else if (button.hasAttribute('data-complete-step')) {
         setStepCompleted(button.dataset.parent, button.dataset.completeStep, true);
@@ -1409,6 +1735,8 @@
       } else if (button.hasAttribute('data-cancel-suggestions')) {
         suggestionReview = null;
         refreshTaskList();
+      } else if (button.hasAttribute('data-cancel-step-edit')) {
+        closeStepEditor(button.dataset.parent, button.dataset.id);
       } else if (button.hasAttribute('data-step-action')) {
         const task = tasks.find(item => item.id === button.dataset.parent);
         const index = task?.steps?.findIndex(item => item.id === button.dataset.id) ?? -1;
@@ -1416,14 +1744,17 @@
         const step = task.steps[index];
         const action = button.dataset.stepAction;
         if (action === 'edit') {
-          const name = window.prompt('Edit step', step.title);
-          if (name === null) return;
-          const title = name.trim();
-          if (!title || title.length > 200) {
-            announce('Step name must be between 1 and 200 characters.');
+          const editor = document.getElementById('step-edit-title');
+          if (editor && stepEdit?.draft != null) {
+            editor.closest('details').open = true;
+            (editor.disabled ? editor.form.querySelector('[data-cancel-step-edit]') : editor).focus();
+            announce('Save or cancel the current step edit first.');
             return;
           }
-          step.title = title;
+          stepEdit = { taskId:task.id, stepId:step.id, draft:null };
+          refreshTaskList();
+          document.getElementById('step-edit-title')?.focus();
+          return;
         } else if (action === 'delete') {
           if (!window.confirm(`Delete “${step.title}”?`)) return;
           task.steps.splice(index, 1);
@@ -1517,10 +1848,11 @@
     function disableConflictedControls() {
       if (!accountData?.conflicts?.length || accountData.paused) return;
       for (const control of main.querySelectorAll('button, input, select')) {
+        if (control.hasAttribute('data-cancel-step-edit')) continue;
         const { task, edit, parent, completeNext, eventEdit, template, suggestTemplate, suggestAi } = control.dataset;
         const form = control.closest('form');
         const taskId = task ?? edit ?? parent ?? completeNext ?? template ?? suggestTemplate ?? suggestAi
-          ?? form?.dataset.stepForm ?? form?.dataset.editing ?? form?.dataset.review;
+          ?? form?.dataset.stepForm ?? form?.dataset.stepEditForm ?? form?.dataset.editing ?? form?.dataset.review;
         if (conflictFor('tasks', taskId) || conflictFor('events', eventEdit)) control.disabled = true;
       }
     }
@@ -1545,7 +1877,14 @@
       event.preventDefault();
       main.focus();
     });
-    window.addEventListener('hashchange', () => render(true));
+    window.addEventListener('hashchange', () => {
+      if (currentRoute() !== 'today') {
+        todayChoice = null;
+        choosingToday = false;
+      }
+      if (currentRoute() !== 'tasks') stepEdit = null;
+      render(true);
+    });
     render();
   </script>
 </body>

@@ -15,7 +15,7 @@ with sync_playwright() as p:
     expect(owner.locator('#sync-status')).to_have_text('Planner is synced.')
     task=owner.evaluate("() => JSON.parse(localStorage.getItem('adhd-planner-data-v3')).tasks[0]")
     for skip in (False, True):
-        page=browser.new_context().new_page()
+        page=browser.new_context(service_workers='block').new_page()
         page.on('dialog', lambda d: d.accept())
         page.goto(URL)
         local=dict(task, title='Local task '+str(skip))
@@ -29,13 +29,15 @@ with sync_playwright() as p:
             if route.request.method == 'POST' and json.loads(route.request.post_data).get('action') == 'transfer': pending.append(route)
             else: route.continue_()
         page.route('**/account/planner', hold)
-        page.get_by_role('button',name='Confirm transfer and sync').click()
-        page.wait_for_timeout(300)
-        assert len(pending)==1, 'transfer was not intercepted'
+        with page.expect_request(lambda request: request.method == 'POST'
+                                 and request.url.endswith('/account/planner')
+                                 and json.loads(request.post_data).get('action') == 'transfer'):
+            page.get_by_role('button',name='Confirm transfer and sync').click()
         page.get_by_role('link', name='Tasks', exact=True).click()
         page.get_by_role('button', name='Edit '+local['title'], exact=True).click()
         page.locator('#task-editor [name=title]').fill('Edited '+str(skip))
         page.locator('#task-editor [name=title]').press('Enter')
+        assert len(pending)==1, 'transfer was not intercepted'
         pending[0].continue_()
         expect(page.locator('#sync-status')).to_have_text('Planner is synced.', timeout=10000)
         page.reload()
@@ -67,7 +69,7 @@ with sync_playwright() as p:
     # Reconnection triggers a refresh without moving keyboard focus.
     observer.evaluate("window.dispatchEvent(new Event('online'))")
     expect(observer.get_by_role('button', name='Edit Renamed offline', exact=True)).to_be_focused()
-    summary = observer.locator('.task-entry').filter(has_text='Renamed offline').locator('summary')
+    summary = observer.locator('.task-entry').filter(has_text='Renamed offline').locator('[data-step-summary]')
     summary.focus()
     owner.locator('#task-composer [name=title]').fill('Another synced task')
     owner.locator('#task-composer [name=title]').press('Enter')

@@ -1,0 +1,410 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-11T18:44:44Z",
+  "title": "Design System: Next-ish",
+  "extensions": {
+    "colorMeta": {
+      "ink": {
+        "role": "neutral",
+        "displayName": "Dark Ink",
+        "tonalRamp": [
+          "oklch(15% 0.020 292.8)",
+          "oklch(25% 0.038 292.8)",
+          "oklch(37% 0.050 292.8)",
+          "oklch(49% 0.050 292.8)",
+          "oklch(61% 0.048 292.8)",
+          "oklch(73% 0.038 292.8)",
+          "oklch(85% 0.023 292.8)",
+          "oklch(95% 0.009 292.8)"
+        ]
+      },
+      "muted": {
+        "role": "neutral",
+        "displayName": "Muted Ink",
+        "tonalRamp": [
+          "oklch(15% 0.016 299.4)",
+          "oklch(25% 0.031 299.4)",
+          "oklch(37% 0.041 299.4)",
+          "oklch(49% 0.041 299.4)",
+          "oklch(61% 0.039 299.4)",
+          "oklch(73% 0.031 299.4)",
+          "oklch(85% 0.019 299.4)",
+          "oklch(95% 0.007 299.4)"
+        ]
+      },
+      "accent": {
+        "role": "primary",
+        "displayName": "Purple Accent",
+        "tonalRamp": [
+          "oklch(15% 0.042 293.2)",
+          "oklch(25% 0.079 293.2)",
+          "oklch(37% 0.105 293.2)",
+          "oklch(49% 0.105 293.2)",
+          "oklch(61% 0.100 293.2)",
+          "oklch(73% 0.079 293.2)",
+          "oklch(85% 0.047 293.2)",
+          "oklch(95% 0.019 293.2)"
+        ]
+      },
+      "selection": {
+        "role": "primary",
+        "displayName": "Lilac Selection",
+        "tonalRamp": [
+          "oklch(15% 0.012 303.1)",
+          "oklch(25% 0.022 303.1)",
+          "oklch(37% 0.029 303.1)",
+          "oklch(49% 0.029 303.1)",
+          "oklch(61% 0.028 303.1)",
+          "oklch(73% 0.022 303.1)",
+          "oklch(85% 0.013 303.1)",
+          "oklch(95% 0.005 303.1)"
+        ]
+      },
+      "canvas": {
+        "role": "neutral",
+        "displayName": "Lilac Canvas",
+        "tonalRamp": [
+          "oklch(15% 0.004 299.2)",
+          "oklch(25% 0.007 299.2)",
+          "oklch(37% 0.010 299.2)",
+          "oklch(49% 0.010 299.2)",
+          "oklch(61% 0.009 299.2)",
+          "oklch(73% 0.007 299.2)",
+          "oklch(85% 0.004 299.2)",
+          "oklch(95% 0.002 299.2)"
+        ]
+      },
+      "paper": {
+        "role": "neutral",
+        "displayName": "White Paper",
+        "tonalRamp": [
+          "oklch(15% 0.000 0.0)",
+          "oklch(25% 0.000 0.0)",
+          "oklch(37% 0.000 0.0)",
+          "oklch(49% 0.000 0.0)",
+          "oklch(61% 0.000 0.0)",
+          "oklch(73% 0.000 0.0)",
+          "oklch(85% 0.000 0.0)",
+          "oklch(95% 0.000 0.0)"
+        ]
+      },
+      "line": {
+        "role": "neutral",
+        "displayName": "Divider Lilac",
+        "tonalRamp": [
+          "oklch(15% 0.009 302.9)",
+          "oklch(25% 0.017 302.9)",
+          "oklch(37% 0.023 302.9)",
+          "oklch(49% 0.023 302.9)",
+          "oklch(61% 0.021 302.9)",
+          "oklch(73% 0.017 302.9)",
+          "oklch(85% 0.010 302.9)",
+          "oklch(95% 0.004 302.9)"
+        ]
+      },
+      "control": {
+        "role": "neutral",
+        "displayName": "Field Stroke",
+        "tonalRamp": [
+          "oklch(15% 0.016 305.2)",
+          "oklch(25% 0.029 305.2)",
+          "oklch(37% 0.039 305.2)",
+          "oklch(49% 0.039 305.2)",
+          "oklch(61% 0.037 305.2)",
+          "oklch(73% 0.029 305.2)",
+          "oklch(85% 0.017 305.2)",
+          "oklch(95% 0.007 305.2)"
+        ]
+      },
+      "action": {
+        "role": "secondary",
+        "displayName": "Deep Teal",
+        "tonalRamp": [
+          "oklch(15% 0.026 179.6)",
+          "oklch(25% 0.050 179.6)",
+          "oklch(37% 0.066 179.6)",
+          "oklch(49% 0.066 179.6)",
+          "oklch(61% 0.063 179.6)",
+          "oklch(73% 0.050 179.6)",
+          "oklch(85% 0.030 179.6)",
+          "oklch(95% 0.012 179.6)"
+        ]
+      },
+      "action-surface": {
+        "role": "secondary",
+        "displayName": "Pale Teal",
+        "tonalRamp": [
+          "oklch(15% 0.006 169.2)",
+          "oklch(25% 0.011 169.2)",
+          "oklch(37% 0.014 169.2)",
+          "oklch(49% 0.014 169.2)",
+          "oklch(61% 0.014 169.2)",
+          "oklch(73% 0.011 169.2)",
+          "oklch(85% 0.006 169.2)",
+          "oklch(95% 0.003 169.2)"
+        ]
+      },
+      "rail": {
+        "role": "neutral",
+        "displayName": "Dark Ink Rail",
+        "tonalRamp": [
+          "oklch(15% 0.020 292.8)",
+          "oklch(25% 0.038 292.8)",
+          "oklch(37% 0.050 292.8)",
+          "oklch(49% 0.050 292.8)",
+          "oklch(61% 0.048 292.8)",
+          "oklch(73% 0.038 292.8)",
+          "oklch(85% 0.023 292.8)",
+          "oklch(95% 0.009 292.8)"
+        ]
+      },
+      "rail-text": {
+        "role": "neutral",
+        "displayName": "Rail Text",
+        "tonalRamp": [
+          "oklch(15% 0.009 299.4)",
+          "oklch(25% 0.017 299.4)",
+          "oklch(37% 0.023 299.4)",
+          "oklch(49% 0.023 299.4)",
+          "oklch(61% 0.022 299.4)",
+          "oklch(73% 0.017 299.4)",
+          "oklch(85% 0.010 299.4)",
+          "oklch(95% 0.004 299.4)"
+        ]
+      },
+      "rail-hover": {
+        "role": "neutral",
+        "displayName": "Rail Hover",
+        "tonalRamp": [
+          "oklch(15% 0.021 299.5)",
+          "oklch(25% 0.038 299.5)",
+          "oklch(37% 0.051 299.5)",
+          "oklch(49% 0.051 299.5)",
+          "oklch(61% 0.049 299.5)",
+          "oklch(73% 0.038 299.5)",
+          "oklch(85% 0.023 299.5)",
+          "oklch(95% 0.009 299.5)"
+        ]
+      },
+      "rail-focus": {
+        "role": "primary",
+        "displayName": "Rail Focus",
+        "tonalRamp": [
+          "oklch(15% 0.039 298.2)",
+          "oklch(25% 0.073 298.2)",
+          "oklch(37% 0.098 298.2)",
+          "oklch(49% 0.098 298.2)",
+          "oklch(61% 0.093 298.2)",
+          "oklch(73% 0.073 298.2)",
+          "oklch(85% 0.044 298.2)",
+          "oklch(95% 0.018 298.2)"
+        ]
+      },
+      "danger": {
+        "role": "tertiary",
+        "displayName": "Brick Red",
+        "tonalRamp": [
+          "oklch(15% 0.050 28.3)",
+          "oklch(25% 0.094 28.3)",
+          "oklch(37% 0.126 28.3)",
+          "oklch(49% 0.126 28.3)",
+          "oklch(61% 0.119 28.3)",
+          "oklch(73% 0.094 28.3)",
+          "oklch(85% 0.057 28.3)",
+          "oklch(95% 0.023 28.3)"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "display": {
+        "displayName": "Display",
+        "purpose": "Rethink Sans 750 page headings scale with clamp(2rem,5vw,3.5rem)."
+      },
+      "action-title": {
+        "displayName": "Action Title",
+        "purpose": "The next step or task heading scales with clamp(1.25rem,3vw,1.8rem)."
+      },
+      "headline": {
+        "displayName": "Section Headline",
+        "purpose": "Section titles within the workspace."
+      },
+      "title": {
+        "displayName": "Item Title",
+        "purpose": "Task and event names."
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "Shared system sans-serif styling for planner copy and controls."
+      },
+      "label": {
+        "displayName": "Supporting Text",
+        "purpose": "Task details, timing context, and sync status."
+      },
+      "button": {
+        "displayName": "Button",
+        "purpose": "Action labels use the body size with a stronger weight."
+      },
+      "time": {
+        "displayName": "Time",
+        "purpose": "Time labels use tabular numerals."
+      },
+      "day-tag": {
+        "displayName": "Day Tag",
+        "purpose": "Calendar labels for due and completed tasks."
+      },
+      "route-label": {
+        "displayName": "Route Label",
+        "purpose": "Route links in the bottom navigation."
+      },
+      "route-label-wide": {
+        "displayName": "Wide Route Label",
+        "purpose": "Route links in the desktop rail."
+      },
+      "route-label-selected": {
+        "displayName": "Selected Route Label",
+        "purpose": "Selected links use a stronger weight."
+      }
+    },
+    "shadows": [
+      {
+        "name": "button-hover",
+        "value": "inset 0 0 0 2px currentColor",
+        "purpose": "Reinforces the button edge on hover-capable devices."
+      },
+      {
+        "name": "completion-message",
+        "value": "0 .2rem .8rem #202d2930",
+        "purpose": "Separates the floating completion message from the workspace."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "two-column-groups",
+        "value": "42rem"
+      },
+      {
+        "name": "desktop-rail",
+        "value": "58rem"
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "Primary Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "The filled purple action used for standard submissions.",
+      "html": "<button class=\"ds-button\" type=\"button\">Add task</button>",
+      "css": ".ds-button { box-sizing:border-box; min-height:2.75rem; padding:.5rem .85rem; border:1px solid var(--accent,#493878); border-radius:.55rem; background:var(--accent,#493878); color:var(--paper,#fff); font:650 1rem/1.5 system-ui,-apple-system,BlinkMacSystemFont,\"Segoe UI\",sans-serif; cursor:pointer; }\n.ds-button:focus-visible { outline:3px solid var(--accent,#493878);outline-offset:3px; }\n.ds-button:disabled { opacity:.55; cursor:default; }\n@media (hover:hover) { .ds-button:hover:not(:disabled) { box-shadow:inset 0 0 0 2px currentColor; } }"
+    },
+    {
+      "name": "Secondary Button",
+      "kind": "button",
+      "refersTo": "button-secondary",
+      "description": "An outline for adjacent and row-level actions.",
+      "html": "<button class=\"ds-button\" type=\"button\">Edit</button>",
+      "css": ".ds-button { box-sizing:border-box; min-height:2.75rem; padding:.5rem .85rem; border:1px solid var(--accent,#493878); border-radius:.55rem; background:transparent; color:var(--accent,#493878); font:650 1rem/1.5 system-ui,-apple-system,BlinkMacSystemFont,\"Segoe UI\",sans-serif; cursor:pointer; }\n.ds-button:focus-visible { outline:3px solid var(--accent,#493878);outline-offset:3px; }\n.ds-button:disabled { opacity:.55; cursor:default; }\n@media (hover:hover) { .ds-button:hover:not(:disabled) { box-shadow:inset 0 0 0 2px currentColor; } }"
+    },
+    {
+      "name": "Completion Button",
+      "kind": "button",
+      "refersTo": "button-action",
+      "description": "The filled teal action inside the next-action panel.",
+      "html": "<button class=\"ds-button\" type=\"button\">Complete step</button>",
+      "css": ".ds-button { box-sizing:border-box; min-height:2.75rem; padding:.5rem .85rem; border:1px solid var(--action,#256358); border-radius:.55rem; background:var(--action,#256358); color:var(--paper,#fff); font:650 1rem/1.5 system-ui,-apple-system,BlinkMacSystemFont,\"Segoe UI\",sans-serif; cursor:pointer; }\n.ds-button:focus-visible { outline:3px solid var(--accent,#493878);outline-offset:3px; }\n.ds-button:disabled { opacity:.55; cursor:default; }\n@media (hover:hover) { .ds-button:hover:not(:disabled) { box-shadow:inset 0 0 0 2px currentColor; } }"
+    },
+    {
+      "name": "Remove Button",
+      "kind": "button",
+      "refersTo": "button-remove",
+      "description": "A transparent control with brick red text for destructive actions.",
+      "html": "<button class=\"ds-button\" type=\"button\">Delete task</button>",
+      "css": ".ds-button { box-sizing:border-box; min-height:2.75rem; padding:.5rem .85rem; border:1px solid transparent; border-radius:.55rem; background:transparent; color:var(--danger,#8b3028); font:650 1rem/1.5 system-ui,-apple-system,BlinkMacSystemFont,\"Segoe UI\",sans-serif; cursor:pointer; }\n.ds-button:focus-visible { outline:3px solid var(--accent,#493878);outline-offset:3px; }\n.ds-button:disabled { opacity:.55; cursor:default; }\n@media (hover:hover) { .ds-button:hover:not(:disabled) { box-shadow:inset 0 0 0 2px currentColor; } }"
+    },
+    {
+      "name": "Text Field",
+      "kind": "input",
+      "refersTo": "field-text",
+      "description": "Labeled task and backup fields use a stronger outline against white.",
+      "html": "<label class=\"ds-field-label\">Task name<input class=\"ds-field\" type=\"text\" value=\"Send the travel paperwork\"></label>\n<label class=\"ds-field-label\">Restore backup<input class=\"ds-field ds-file\" type=\"file\" accept=\".json,application/json\"></label>",
+      "css": ".ds-field-label { display:grid; gap:.3rem; min-width:0; color:var(--ink,#251f3a); font:600 1rem/1.5 system-ui,-apple-system,BlinkMacSystemFont,\"Segoe UI\",sans-serif; }\n.ds-field { display:block; box-sizing:border-box; width:100%; min-width:0; min-height:2.75rem; padding:.55rem .7rem; border:1px solid var(--control,#91869f); border-radius:.6rem; background:var(--paper,#fff); color:var(--ink,#251f3a); caret-color:var(--accent,#493878); font:400 1rem/1.5 system-ui,-apple-system,BlinkMacSystemFont,\"Segoe UI\",sans-serif; }\n.ds-field-label + .ds-field-label { margin-top:1rem; }\n.ds-file { padding:.2rem; }\n.ds-file::file-selector-button { min-height:2.25rem; margin-inline-end:.55rem; padding:.2rem .6rem; border:0; border-radius:.35rem; background:var(--selection,#e8e0f5); color:var(--accent,#493878); font:inherit; font-weight:650; cursor:pointer; }\n.ds-field:focus-visible { outline:3px solid var(--accent,#493878);outline-offset:3px; }"
+    },
+    {
+      "name": "Route Navigation",
+      "kind": "nav",
+      "refersTo": "route-link",
+      "description": "The same five routes appear in a bottom bar or a desktop rail.",
+      "html": "<nav class=\"ds-navigation\" aria-label=\"Main navigation\">\n  <p class=\"ds-brand\">Next-ish</p>\n  <div class=\"ds-route-list\">\n    <a class=\"ds-route\" href=\"#today\" aria-current=\"page\">Today</a>\n    <a class=\"ds-route\" href=\"#tasks\">Tasks</a>\n    <a class=\"ds-route\" href=\"#calendar\">Calendar</a>\n    <a class=\"ds-route\" href=\"#progress\">Progress</a>\n    <a class=\"ds-route\" href=\"#settings\">Settings</a>\n  </div>\n</nav>",
+      "css": ".ds-navigation { box-sizing:border-box; background:var(--rail,#251f3a); color:var(--paper,#fff); padding:.4rem .5rem; font:1rem/1.5 system-ui,-apple-system,BlinkMacSystemFont,\"Segoe UI\",sans-serif; }\n.ds-brand { display:none; }\n.ds-route-list { display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:.15rem; }\n.ds-route { box-sizing:border-box; display:flex; align-items:center; justify-content:center; min-height:3rem; padding:.35rem .15rem; border-radius:.5rem; color:var(--rail-text,#eee9fa); font-size:.8125rem; text-align:center; text-decoration:none; overflow-wrap:anywhere; }\n.ds-route[aria-current=page] { color:var(--ink,#251f3a); background:var(--selection,#e8e0f5); font-weight:700; }\n.ds-route:focus-visible { outline:3px solid var(--rail-focus,#cbb6fb); outline-offset:1px; }\n@media (hover:hover) { .ds-route:hover:not([aria-current]) { background:var(--rail-hover,#3c324f); } }\n@media (min-width:58rem) {\n  .ds-navigation { width:12.5rem; padding:2.15rem .9rem; }\n  .ds-brand { display:block; font-size:1.35rem; font-weight:750; letter-spacing:-.025em; margin:0 .65rem 1.8rem; }\n  .ds-route-list { grid-template-columns:1fr; gap:.3rem; }\n  .ds-route { justify-content:flex-start; padding:.4rem .75rem; font-size:.95rem; text-align:start; }\n}"
+    },
+    {
+      "name": "Commitment Group",
+      "kind": "card",
+      "refersTo": "commitment-panel",
+      "description": "A flat white group for due tasks or calendar events.",
+      "html": "<section class=\"ds-commitment\">\n  <h3 class=\"ds-commitment-heading\">Due today</h3>\n  <ul class=\"ds-commitment-list\"><li class=\"ds-commitment-row\">\n    <label class=\"ds-task\"><input class=\"ds-check\" type=\"checkbox\"><span><span class=\"ds-task-title\">Send the travel paperwork</span><span class=\"ds-task-detail\">Important · 20 min</span></span></label>\n  </li></ul>\n</section>",
+      "css": ".ds-commitment { min-width:0; padding:.8rem 1rem; border:1px solid var(--line,#ded8e8); border-radius:.875rem; background:var(--paper,#fff); color:var(--ink,#251f3a); font:1rem/1.5 system-ui,-apple-system,BlinkMacSystemFont,\"Segoe UI\",sans-serif; }\n.ds-commitment-heading { margin:0; font-size:1rem; }\n.ds-commitment-list { padding:0; margin:0; list-style:none; }\n.ds-commitment-row { padding:.4rem 0; border-bottom:1px solid var(--line,#ded8e8); }\n.ds-commitment-row:last-child { border-bottom:0; }\n.ds-task { display:flex; align-items:center; gap:.65rem; min-width:0; min-height:2.75rem; cursor:pointer; }\n.ds-check { flex-shrink:0; width:1.25rem; height:1.25rem; margin:0; accent-color:var(--accent,#493878); }\n.ds-check:focus-visible { outline:3px solid var(--accent,#493878);outline-offset:3px; }\n.ds-check:checked + span .ds-task-title { color:var(--muted,#5b536c); text-decoration:line-through; }\n.ds-task-title { display:block; font-weight:650; overflow-wrap:anywhere; }\n.ds-task-detail { color:var(--muted,#5b536c); display:block; font-size:.875rem; margin-top:.15rem; }\n@media (max-width:41.99rem) {\n  .ds-commitment { padding:.65rem .8rem; }\n  .ds-commitment-row { padding:.25rem 0; }\n}"
+    },
+    {
+      "name": "Next Action",
+      "kind": "card",
+      "refersTo": "next-action",
+      "description": "The tinted panel gives one actionable step priority on Today.",
+      "html": "<article class=\"ds-next\">\n  <h3 class=\"ds-next-title\">Find the confirmation email</h3>\n  <p class=\"ds-next-detail\">From Send the travel paperwork</p>\n  <p class=\"ds-next-detail\">Important · Due today · 20 min</p>\n  <div class=\"ds-next-buttons\">\n    <button class=\"ds-next-complete\" type=\"button\">Complete step</button>\n    <button class=\"ds-next-secondary\" type=\"button\" aria-expanded=\"false\">Choose another</button>\n  </div>\n</article>",
+      "css": ".ds-next { padding:clamp(1rem,3vw,1.5rem); border-radius:.875rem; background:var(--action-surface,#e4f0eb); color:var(--ink,#251f3a); font:1rem/1.5 system-ui,-apple-system,BlinkMacSystemFont,\"Segoe UI\",sans-serif; }\n.ds-next-title { margin:.2rem 0 .3rem; font-size:clamp(1.25rem,3vw,1.8rem); line-height:1.2; letter-spacing:-.02em; overflow-wrap:anywhere; }\n.ds-next-detail { margin:.15rem 0 0; color:var(--muted,#5b536c); font-size:.875rem; }\n.ds-next-buttons { display:flex; flex-wrap:wrap; gap:.5rem; margin-top:1rem; }\n.ds-next-complete,.ds-next-secondary { box-sizing:border-box; min-height:2.75rem; padding:.5rem .85rem; border:1px solid var(--action,#256358); border-radius:.55rem; background:var(--action,#256358); color:var(--paper,#fff); font:650 1rem/1.5 system-ui,-apple-system,BlinkMacSystemFont,\"Segoe UI\",sans-serif; cursor:pointer; }\n.ds-next-secondary { border-color:var(--accent,#493878); background:transparent; color:var(--accent,#493878); }\n.ds-next-complete:focus-visible,.ds-next-secondary:focus-visible { outline:3px solid var(--accent,#493878);outline-offset:3px; }\n@media (hover:hover) { .ds-next-complete:hover,.ds-next-secondary:hover { box-shadow:inset 0 0 0 2px currentColor; } }"
+    },
+    {
+      "name": "Calendar Deadline Tag",
+      "kind": "chip",
+      "refersTo": "calendar-day-tag",
+      "description": "A quiet text marker on a deadline row.",
+      "html": "<span class=\"ds-calendar-tag\">DUE</span>",
+      "css": ".ds-calendar-tag { color:var(--muted,#5b536c); font:700 .85rem/1.5 system-ui,-apple-system,BlinkMacSystemFont,\"Segoe UI\",sans-serif; }"
+    },
+    {
+      "name": "Task Progress",
+      "kind": "custom",
+      "refersTo": "progress-track",
+      "description": "The native progress meter uses a lilac track and teal fill.",
+      "html": "<progress class=\"ds-progress\" aria-label=\"Tasks completed\" max=\"3\" value=\"1\">1 of 3</progress>",
+      "css": ".ds-progress { display:block; appearance:none; border:0; border-radius:.375rem; overflow:hidden; background:var(--selection,#e8e0f5); color:var(--action,#256358); width:100%; max-width:36rem; height:.65rem; margin-top:.55rem; }\n.ds-progress::-webkit-progress-bar { background:var(--selection,#e8e0f5); }\n.ds-progress::-webkit-progress-value { background:var(--action,#256358); }\n.ds-progress::-moz-progress-bar { background:var(--action,#256358); }"
+    }
+  ],
+  "narrative": {
+    "northStar": "Day Signal",
+    "overview": "A cool lilac canvas and dark ink navigation give the planner a stable frame. Clear headings, white grouping surfaces, and ruled rows make the day's information easy to scan. The teal action panel brings one manageable task or small step forward.\n\nKeep the interface steady while people work. Use familiar controls, visible focus, and inline disclosures that expose choices at the point of use. Completion has a quiet acknowledgment and the page holds its place as the next action changes.",
+    "keyCharacteristics": [
+      "Lilac canvas with a continuous dark ink navigation frame",
+      "Purple controls and route selection with teal reserved for action and progress",
+      "Flat surfaces, thin rules, and aligned tabular figures",
+      "Immediate state changes and compact completion feedback"
+    ],
+    "rules": [
+      {
+        "name": "The Teal Signal Rule",
+        "body": "Use teal for the current action and completion feedback. Keep navigation and everyday controls purple.",
+        "section": "colors"
+      },
+      {
+        "name": "The Tabular Figures Rule",
+        "body": "Use tabular figures for the current date, times, and daily counts so changing values remain easy to scan.",
+        "section": "typography"
+      },
+      {
+        "name": "The Flat Surface Rule",
+        "body": "Use a tint or a thin divider to group content. Reserve the floating shadow for completion feedback.",
+        "section": "elevation"
+      }
+    ],
+    "dos": [
+      "Do preserve the current route's fill, weight, and accessible selected state together.",
+      "Do let action groups and long task or event titles wrap at narrow widths.",
+      "Do keep visible keyboard focus across controls and navigation."
+    ],
+    "donts": [
+      "Don't give routine buttons or navigation a teal fill.",
+      "Don't add automatic transitions or animation to a change in the next action.",
+      "Don't lift resting forms and lists with drop shadows."
+    ]
+  }
+}
